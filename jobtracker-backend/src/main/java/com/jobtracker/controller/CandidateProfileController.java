@@ -20,6 +20,13 @@ public class CandidateProfileController {
         return ResponseEntity.ok(candidateProfileService.buildFromLatestParsedV2(userId, fileId));
     }
 
+    @PutMapping("/latest")
+    public ResponseEntity<CandidateProfile> updateLatest(
+            @jakarta.validation.Valid @RequestBody com.jobtracker.dto.CandidateProfileUpdateRequest request,
+            Authentication auth) {
+        return ResponseEntity.ok(candidateProfileService.updateLatest(auth.getName(), request));
+    }
+
     @GetMapping("/latest")
     public ResponseEntity<CandidateProfile> latest(Authentication auth) {
         String userId = auth.getName();

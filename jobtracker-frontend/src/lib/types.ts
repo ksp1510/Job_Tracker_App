@@ -183,3 +183,64 @@ export enum FeedbackType {
     GENERAL = 'GENERAL',
     IMPROVEMENT = 'IMPROVEMENT'
 }
+// ===== AI: profile and matches =====
+
+export interface CandidateProfile {
+    id: string;
+    resumeFileId?: string;
+    generatedAt?: string;
+    editedAt?: string;
+    fullName?: string;
+    email?: string;
+    city?: string;
+    region?: string;
+    country?: string;
+    summary?: string;
+    titles?: string[];
+    skills?: string[];
+    technologies?: string[];
+    totalExperienceMonths?: number;
+}
+
+export interface CandidateProfileUpdate {
+    titles?: string[];
+    skills?: string[];
+    technologies?: string[];
+    summary?: string;
+    totalExperienceMonths?: number;
+    city?: string;
+    region?: string;
+    country?: string;
+}
+
+export interface JobMatch {
+    jobId: string;
+    title: string;
+    company: string;
+    location: string;
+    remote: boolean;
+    score: number;                 // 0..1, combined
+    keywordScore: number;          // 0..1
+    semanticScore: number | null;  // 0..1, null when meaning-based matching was unavailable
+    matchedSkills: string[];
+    missingSkills: string[];
+    matchedKeywords: string[];
+    applyUrl?: string;
+    salaryRange?: string;
+    postedDate?: string;
+}
+
+export interface MatchExplanation {
+    jobId: string;
+    fitSummary: string;
+    strengths: string[];
+    gaps: string[];
+    suggestions: string[];
+    createdAt: string;
+}
+
+export interface ResumeParseResult {
+    fileId: string;
+    status: 'SUCCESS' | 'FAILED' | string;
+    error?: string | null;
+}

@@ -18,6 +18,7 @@ public class JobMatchController {
 
     private final CandidateProfileService candidateProfileService;
     private final JobMatchingService jobMatchingService;
+    private final com.jobtracker.service.MatchExplanationService matchExplanationService;
 
     @GetMapping("/jobs")
     public ResponseEntity<List<JobMatchResult>> matchJobs(
@@ -26,6 +27,12 @@ public class JobMatchController {
     ) {
         String userId = auth.getName();
         CandidateProfile profile = candidateProfileService.getLatest(userId);
-        return ResponseEntity.ok(jobMatchingService.matchTopJobs(profile, limit));
+        return ResponseEntity.ok(jobMatchingService.matchTopJobs(profile, Math.max(1, Math.min(limit, 50))));
+    }
+
+    /** An AI explanation of how this job fits the user's profile; cached, so repeat calls are free. */
+    @PostMapping("/jobs/{jobId}/explanation")
+    public ResponseEntity<com.jobtracker.model.MatchExplanation> explain(@PathVariable String jobId, Authentication auth) {
+        return ResponseEntity.ok(matchExplanationService.explain(auth.getName(), jobId));
     }
 }

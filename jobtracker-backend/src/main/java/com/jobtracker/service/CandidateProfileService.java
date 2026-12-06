@@ -35,6 +35,21 @@ public class CandidateProfileService {
         return candidateProfileRepository.save(profile);
     }
 
+    /** Applies the user's corrections to their latest profile. Only the fields given are changed. */
+    public CandidateProfile updateLatest(String userId, com.jobtracker.dto.CandidateProfileUpdateRequest req) {
+        CandidateProfile p = getLatest(userId);
+        if (req.getTitles() != null) p.setTitles(com.jobtracker.dto.CandidateProfileUpdateRequest.clean(req.getTitles()));
+        if (req.getSkills() != null) p.setSkills(com.jobtracker.dto.CandidateProfileUpdateRequest.clean(req.getSkills()));
+        if (req.getTechnologies() != null) p.setTechnologies(com.jobtracker.dto.CandidateProfileUpdateRequest.clean(req.getTechnologies()));
+        if (req.getSummary() != null) p.setSummary(req.getSummary().strip());
+        if (req.getTotalExperienceMonths() != null) p.setTotalExperienceMonths(req.getTotalExperienceMonths());
+        if (req.getCity() != null) p.setCity(req.getCity().strip());
+        if (req.getRegion() != null) p.setRegion(req.getRegion().strip());
+        if (req.getCountry() != null) p.setCountry(req.getCountry().strip());
+        p.setEditedAt(java.time.Instant.now());
+        return candidateProfileRepository.save(p);
+    }
+
     public CandidateProfile getLatest(String userId) {
         return candidateProfileRepository
                 .findTopByUserIdOrderByGeneratedAtDesc(userId)

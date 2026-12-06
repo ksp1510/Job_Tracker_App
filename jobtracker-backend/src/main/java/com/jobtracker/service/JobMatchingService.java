@@ -19,6 +19,18 @@ import java.util.stream.Collectors;
 public class JobMatchingService {
 
     private final JobListingRepository jobListingRepository;
+    private final EmbeddingService embeddingService;
+
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(JobMatchingService.class);
+
+    // Combined score = SEMANTIC_WEIGHT * meaning + (1 - SEMANTIC_WEIGHT) * keywords.
+    static final double SEMANTIC_WEIGHT = 0.7;
+    // Cosine similarity of text-embedding-3 vectors for resume/job pairs sits roughly between
+    // 0.2 (unrelated) and 0.6 (very close); map that range onto 0..1.
+    static final double COSINE_FLOOR = 0.2;
+    static final double COSINE_CEILING = 0.6;
+    // Keyword F1 scores rarely exceed ~0.5 even for strong matches; map 0..0.5 onto 0..1.
+    static final double KEYWORD_CEILING = 0.5;
 
     private static final Set<String> STOPWORDS = Set.of(
         "a","an","and","or","the","to","of","in","on","for","with","as","at","by","from",
@@ -60,11 +72,43 @@ public class JobMatchingService {
             unique.putIfAbsent(key, j);
         }
 
-        return unique.values().stream()
-                .map(j -> score(profile, j))
+        List<JobListing> candidates = new ArrayList<>(unique.values());
+        Map<String, double[]> jobVectors = Map.of();
+        double[] profileVector = null;
+        if (embeddingService.isAvailable() && !candidates.isEmpty()) {
+            try {
+                profileVector = embeddingService.forProfile(profile);
+                jobVectors = embeddingService.forJobs(candidates);
+            } catch (Exception e) {
+                log.warn("Meaning-based matching unavailable, using keywords only: {}", e.getMessage());
+                profileVector = null;
+            }
+        }
+
+        final double[] pv = profileVector;
+        final Map<String, double[]> jv = jobVectors;
+        return candidates.stream()
+                .map(j -> {
+                    JobMatchResult r = score(profile, j);
+                    double keyword = Math.min(1.0, r.getKeywordScore() / KEYWORD_CEILING);
+                    double[] v = pv == null ? null : jv.get(j.getId());
+                    if (v != null) {
+                        double cos = EmbeddingService.cosine(pv, v);
+                        double semantic = clamp01((cos - COSINE_FLOOR) / (COSINE_CEILING - COSINE_FLOOR));
+                        r.setSemanticScore(round3(semantic));
+                        r.setScore(round3(SEMANTIC_WEIGHT * semantic + (1 - SEMANTIC_WEIGHT) * keyword));
+                    } else {
+                        r.setScore(round3(keyword));
+                    }
+                    return r;
+                })
                 .sorted(Comparator.comparingDouble(JobMatchResult::getScore).reversed())
                 .limit(limit)
                 .toList();
+    }
+
+    private static double clamp01(double x) {
+        return Math.max(0.0, Math.min(1.0, x));
     }
 
 
@@ -123,7 +167,12 @@ public class JobMatchingService {
                 round3(score),
                 matchedSkills,
                 missingSkills,
-                matched.stream().sorted().limit(30).toList()
+                matched.stream().sorted().limit(30).toList(),
+                round3(score),
+                null,
+                j.getApplyUrl(),
+                j.getSalaryRange(),
+                j.getPostedDate()
         );
     }
 

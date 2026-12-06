@@ -46,6 +46,12 @@ openai:
   timeout-ms: ${OPENAI_TIMEOUT_MS:60000}
   api:
     key: ${OPENAI_API_KEY}
+  embedding-model: ${OPENAI_EMBEDDING_MODEL:text-embedding-3-small}
+  embedding-dimensions: ${OPENAI_EMBEDDING_DIMENSIONS:512}
+
+ai:
+  explanations:
+    daily-limit: ${AI_EXPLANATIONS_DAILY_LIMIT:30}   # per user, rolling 24 hours
 
 auth0:
   domain: ${AUTH0_DOMAIN}
