@@ -84,7 +84,7 @@ docker compose ps                       # both "running", backend "healthy"
 curl -s https://api.careertrackr.dev/actuator/health    # {"status":"UP"}
 ```
 
-Then point the frontend's `NEXT_PUBLIC_API_URL` at `https://api.careertrackr.dev`. Also add the site's address to `CORS_ALLOWED_ORIGINS` in `.env`, and run `docker compose up -d` again.
+Then point the frontend's `NEXT_PUBLIC_API_URL` at `https://api.careertrackr.dev`. Also put the site's address in `CORS_ALLOWED_ORIGINS` and `FRONTEND_URL` (used for links in reminder emails) in `.env`, and run `docker compose up -d` again.
 
 ## Everyday operations
 

@@ -4,6 +4,8 @@ import axios, { AxiosInstance } from 'axios';
 import Cookies from 'js-cookie';
 import {
   AuthResponse,
+  EmailPurpose,
+  FollowUpEmail,
   LoginRequest,
   RegisterRequest,
   Application,
@@ -421,6 +423,21 @@ class ApiClient {
 
   async practiceInterviewAnswer(applicationId: string, questionId: string, answer: string): Promise<InterviewAnswer> {
     const response = await this.client.post(`/applications/${applicationId}/interview/answers`, { questionId, answer }, { timeout: 120000 });
+    return response.data;
+  }
+
+  // ===== AI: follow-up emails (drafts only; the user sends them) =====
+
+  async getFollowUpEmails(applicationId: string): Promise<FollowUpEmail[]> {
+    const response = await this.client.get(`/applications/${applicationId}/emails`);
+    return response.data;
+  }
+
+  async draftFollowUpEmail(
+    applicationId: string,
+    data: { purpose: EmailPurpose; recipientName?: string; notes?: string },
+  ): Promise<FollowUpEmail> {
+    const response = await this.client.post(`/applications/${applicationId}/emails`, data, { timeout: 120000 });
     return response.data;
   }
 

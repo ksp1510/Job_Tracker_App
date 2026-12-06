@@ -17,6 +17,7 @@ public class ApplicationService {
     private final com.jobtracker.repository.ApplicationAssistRepository applicationAssistRepository;
     private final com.jobtracker.repository.InterviewPrepRepository interviewPrepRepository;
     private final com.jobtracker.repository.InterviewAnswerRepository interviewAnswerRepository;
+    private final com.jobtracker.repository.FollowUpEmailRepository followUpEmailRepository;
 
     public Application createApplication(Application application) {
         application.setCreatedAt(Instant.now());
@@ -57,6 +58,7 @@ public class ApplicationService {
         applicationAssistRepository.deleteByUserIdAndApplicationId(userId, id); // its AI drafts go too
         interviewPrepRepository.deleteByUserIdAndApplicationId(userId, id);    // and its interview prep
         interviewAnswerRepository.deleteByUserIdAndApplicationId(userId, id);
+        followUpEmailRepository.deleteByUserIdAndApplicationId(userId, id);     // and its email drafts
     }
 
     public List<Application> findByUserIdAndStatus(String userId, String status) {

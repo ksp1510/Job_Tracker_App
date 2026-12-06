@@ -2,6 +2,8 @@
 // src/app/notifications/page.tsx
 'use client';
 
+import Link from 'next/link';
+
 import { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { Navbar } from '@/components/layout/Navbar';
@@ -235,6 +237,14 @@ const NotificationDetailModal = ({
 
         {/* Actions */}
         <div className="mt-6 flex justify-end space-x-3">
+          {draftEmailLink(notification) && (
+            <Link
+              href={draftEmailLink(notification)!.href}
+              className="px-4 py-2 rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700"
+            >
+              {draftEmailLink(notification)!.label}
+            </Link>
+          )}
           <button
             onClick={onClose}
             className="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
@@ -246,6 +256,17 @@ const NotificationDetailModal = ({
     </div>
   );
 };
+
+/** Reminders about an application link to a draft email for it: a follow-up, or a thank-you after an interview. */
+function draftEmailLink(n: { type: string; applicationId?: string; eventDate?: string }) {
+  if (!n.applicationId) return null;
+  const page = `/applications/${encodeURIComponent(n.applicationId)}`;
+  if (n.type === 'FOLLOW_UP') return { href: `${page}?email=FOLLOW_UP#follow-up`, label: 'Draft follow-up email' };
+  if (n.type === 'INTERVIEW' && n.eventDate && new Date(n.eventDate).getTime() < Date.now()) {
+    return { href: `${page}?email=THANK_YOU#follow-up`, label: 'Draft thank-you email' };
+  }
+  return null;
+}
 
 export default function NotificationsPage() {
   const { isAuthenticated } = useAuth();

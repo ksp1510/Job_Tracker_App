@@ -35,6 +35,10 @@ public class NotificationService {
     private final NotificationPreferenceRepository notificationPreferenceRepository;
     private final EmailService emailService;
 
+    /** The website, for links in reminder emails. */
+    @org.springframework.beans.factory.annotation.Value("${app.frontend-url:http://localhost:3000}")
+    private String frontendUrl = "http://localhost:3000";
+
     public NotificationService(NotificationRepository notificationRepository, 
                              UserRepository userRepository,
                              ApplicationRepository applicationRepository,
@@ -561,21 +565,21 @@ public class NotificationService {
         html.append("<div class='content'>");
         
         // Greeting
-        html.append("<p class='greeting'>Hi ").append(user.getFirstName()).append(",</p>");
+        html.append("<p class='greeting'>Hi ").append(esc(user.getFirstName())).append(",</p>");
         
         // Alert box with custom message
         html.append("<div class='alert-box'>");
         html.append("<div class='alert-title'>").append(getAlertTitle(notification.getType())).append("</div>");
-        html.append("<div class='alert-message'>").append(notification.getMessage()).append("</div>");
+        html.append("<div class='alert-message'>").append(esc(notification.getMessage())).append("</div>");
         html.append("</div>");
         
         // Application details card (if available)
         if (app != null) {
             html.append("<div class='app-card'>");
-            html.append("<div class='job-title'>📋 ").append(app.getJobTitle()).append("</div>");
-            html.append("<div class='company'>🏢 ").append(app.getCompanyName()).append("</div>");
+            html.append("<div class='job-title'>📋 ").append(esc(app.getJobTitle())).append("</div>");
+            html.append("<div class='company'>🏢 ").append(esc(app.getCompanyName())).append("</div>");
             if (app.getJobLocation() != null && !app.getJobLocation().isEmpty()) {
-                html.append("<div class='location'>📍 ").append(app.getJobLocation()).append("</div>");
+                html.append("<div class='location'>📍 ").append(esc(app.getJobLocation())).append("</div>");
             }
             html.append("</div>");
         }
@@ -610,7 +614,7 @@ public class NotificationService {
         
         // Action button
         html.append("<div class='button-container'>");
-        html.append("<a href='http://localhost:3000/applications' class='button'>View Application Details</a>");
+        html.append(actionButton(notification, app));
         html.append("</div>");
         
         // Divider
@@ -626,9 +630,8 @@ public class NotificationService {
         html.append("<p><strong>JobTracker</strong> - Your Personal Job Application Assistant</p>");
         html.append("<p>This is an automated reminder to help you stay on top of your job search.</p>");
         html.append("<div class='links'>");
-        html.append("<a href='http://localhost:3000/settings'>Manage Notifications</a>");
-        html.append("<a href='http://localhost:3000/applications'>View All Applications</a>");
-        html.append("<a href='http://localhost:3000/help'>Get Help</a>");
+        html.append("<a href='").append(site()).append("/settings'>Manage Notifications</a>");
+        html.append("<a href='").append(site()).append("/applications'>View All Applications</a>");
         html.append("</div>");
         html.append("</div>");
         
@@ -637,6 +640,30 @@ public class NotificationService {
         html.append("</html>");
         
         return html.toString();
+    }
+
+    /**
+     * The email's main button. A follow-up reminder links straight to the application's
+     * email drafts, so the user can draft the follow-up in one click.
+     */
+    String actionButton(Notification notification, Application app) {
+        if (app == null || app.getId() == null) {
+            return "<a href='" + site() + "/applications' class='button'>View Your Applications</a>";
+        }
+        String page = site() + "/applications/" + esc(app.getId());
+        if (notification.getType() == Notification.NotificationType.FOLLOW_UP) {
+            return "<a href='" + page + "?email=FOLLOW_UP#follow-up' class='button'>Draft Your Follow-Up Email</a>";
+        }
+        return "<a href='" + page + "' class='button'>View Application Details</a>";
+    }
+
+    private String site() {
+        String s = frontendUrl == null || frontendUrl.isBlank() ? "http://localhost:3000" : frontendUrl.strip();
+        return esc(s.endsWith("/") ? s.substring(0, s.length() - 1) : s);
+    }
+
+    private static String esc(String s) {
+        return s == null ? "" : org.springframework.web.util.HtmlUtils.htmlEscape(s);
     }
 
     /**
