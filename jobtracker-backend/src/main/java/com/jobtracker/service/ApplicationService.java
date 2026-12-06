@@ -15,6 +15,8 @@ public class ApplicationService {
 
     private final ApplicationRepository applicationRepository;
     private final com.jobtracker.repository.ApplicationAssistRepository applicationAssistRepository;
+    private final com.jobtracker.repository.InterviewPrepRepository interviewPrepRepository;
+    private final com.jobtracker.repository.InterviewAnswerRepository interviewAnswerRepository;
 
     public Application createApplication(Application application) {
         application.setCreatedAt(Instant.now());
@@ -53,6 +55,8 @@ public class ApplicationService {
                 .orElseThrow(() -> new RuntimeException("Application not found"));
         applicationRepository.delete(application);
         applicationAssistRepository.deleteByUserIdAndApplicationId(userId, id); // its AI drafts go too
+        interviewPrepRepository.deleteByUserIdAndApplicationId(userId, id);    // and its interview prep
+        interviewAnswerRepository.deleteByUserIdAndApplicationId(userId, id);
     }
 
     public List<Application> findByUserIdAndStatus(String userId, String status) {
