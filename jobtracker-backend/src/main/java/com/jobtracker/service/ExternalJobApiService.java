@@ -97,7 +97,7 @@ public class ExternalJobApiService {
                     .uri(uriBuilder -> uriBuilder
                             .scheme("https")
                             .host("jsearch.p.rapidapi.com")
-                            .path("/search")
+                            .path("/search-v2")
                             .queryParam("query", "test")
                             .queryParam("page", "1")
                             .queryParam("num_pages", "1")
@@ -149,7 +149,7 @@ public class ExternalJobApiService {
 
                 System.out.println("🔍 Fetching from JSearch API: " + safeQuery + " in " + safeLocation);
 
-                StringBuilder url = new StringBuilder("https://jsearch.p.rapidapi.com/search?query=");
+                StringBuilder url = new StringBuilder("https://jsearch.p.rapidapi.com/search-v2?query=");
                 StringBuilder searchTerm = new StringBuilder();
                 if (safeQuery != null && !safeQuery.isBlank()) searchTerm.append(safeQuery);
                 if (jobType != null && !jobType.isBlank()) {
@@ -176,7 +176,8 @@ public class ExternalJobApiService {
                     searchTerm.append("skills");
                 } 
                                
-                url.append("&page=1&num_pages=100");
+                // Each page is 10 jobs; more pages use more of the monthly quota.
+                url.append("&page=1&num_pages=3");
 
                 System.out.println("🌍 Calling JSearch API URL → " + url);
                 
@@ -265,23 +266,34 @@ public class ExternalJobApiService {
     }
     */
 
-    private List<JobListing> parseJSearchResponse(String json) {
+    /** "City, State" when given; otherwise JSearch's own location text, or the country. */
+    private static String jsearchLocation(JsonNode job) {
+        String city = job.path("job_city").asText("");
+        String state = job.path("job_state").asText("");
+        if (!city.isBlank()) return state.isBlank() ? city : city + ", " + state;
+        String location = job.path("job_location").asText("");
+        if (!location.isBlank()) return location;
+        return job.path("job_country").asText("");
+    }
+
+    List<JobListing> parseJSearchResponse(String json) {
         List<JobListing> jobs = new ArrayList<>();
         try {
             JsonNode root = objectMapper.readTree(json);
-            JsonNode jobsArray = root.get("data");
+            // /search-v2 returns {"data": {"jobs": [...]}}; the retired /search returned {"data": [...]}.
+            JsonNode data = root.path("data");
+            JsonNode jobsArray = data.isArray() ? data : data.path("jobs");
     
-            if (jobsArray != null && jobsArray.isArray()) {
+            if (jobsArray.isArray()) {
                 for (JsonNode jobNode : jobsArray) {
                     JobListing job = new JobListing();
-                    job.setExternalId("JSEARCH-" + jobNode.get("job_id").asText());
-                    job.setTitle(jobNode.get("job_title").asText());
-                    job.setCompany(jobNode.get("employer_name").asText());
-                    job.setLocation(jobNode.get("job_city").asText() + ", " + 
-                                  jobNode.get("job_state").asText());
-                    job.setDescription(jobNode.get("job_description").asText());
-                    job.setJobType(jobNode.get("job_employment_type").asText());
-                    job.setApplyUrl(jobNode.get("job_apply_link").asText());
+                    job.setExternalId("JSEARCH-" + jobNode.path("job_id").asText(""));
+                    job.setTitle(jobNode.path("job_title").asText(""));
+                    job.setCompany(jobNode.path("employer_name").asText(""));
+                    job.setLocation(jsearchLocation(jobNode));
+                    job.setDescription(jobNode.path("job_description").asText(""));
+                    job.setJobType(jobNode.path("job_employment_type").asText(""));
+                    job.setApplyUrl(jobNode.path("job_apply_link").asText(""));
                     job.setSource("JSEARCH");
                     
                     // FIXED: Convert to Double instead of String
