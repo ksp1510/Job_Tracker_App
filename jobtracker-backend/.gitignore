@@ -37,3 +37,6 @@ build/
 .bashrc
 .bash_history
 
+
+# Local email credentials (see EMAIL_SETUP.md)
+.env.smtp2go

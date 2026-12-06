@@ -1,5 +1,6 @@
 package com.jobtracker;
 
+import com.jobtracker.email.EmailProperties;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -12,7 +13,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.beans.factory.annotation.Autowired;
 
 @SpringBootApplication(scanBasePackages = "com.jobtracker")
-@EnableConfigurationProperties(OpenAiProperties.class)
+@EnableConfigurationProperties({OpenAiProperties.class, EmailProperties.class})
 
 @EnableScheduling
 public class JobtrackerBackendApplication {

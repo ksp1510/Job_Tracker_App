@@ -1,5 +1,6 @@
 package com.jobtracker.service;
 
+import com.jobtracker.email.EmailService;
 import com.jobtracker.model.Application;
 import com.jobtracker.model.Notification;
 import com.jobtracker.model.NotificationPreference;
@@ -13,6 +14,7 @@ import com.jobtracker.repository.UserRepository;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -25,22 +27,24 @@ import java.util.Map;
 @Service
 public class NotificationService {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(NotificationService.class);
+
     private final NotificationRepository notificationRepository;
     private final UserRepository userRepository;
     private final ApplicationRepository applicationRepository;
     private final NotificationPreferenceRepository notificationPreferenceRepository;
-    private final SesService sesService;
+    private final EmailService emailService;
 
     public NotificationService(NotificationRepository notificationRepository, 
                              UserRepository userRepository,
                              ApplicationRepository applicationRepository,
                              NotificationPreferenceRepository notificationPreferenceRepository,
-                             SesService sesService) {
+                             EmailService emailService) {
         this.notificationRepository = notificationRepository;
         this.userRepository = userRepository;
         this.applicationRepository = applicationRepository;
         this.notificationPreferenceRepository = notificationPreferenceRepository;
-        this.sesService = sesService;
+        this.emailService = emailService;
     }
 
     private static final Map<String,String> TZ_ABBR = Map.of(
@@ -264,7 +268,7 @@ public class NotificationService {
 
     /**
      * Process due notifications - CHECK STATUS BEFORE SENDING FOLLOW-UP
-     * ENHANCED: Send emails via AWS SES
+     * Sends emails through the configured EmailService (SMTP2GO by default)
      */
     @Scheduled(fixedRate = 60000)
     public void processDueNotifications() {
@@ -288,6 +292,11 @@ public class NotificationService {
                 // Skip if notification time is in the future
                 if (n.getNotifyAt().isAfter(nowUTC)) {
                     System.out.println("⏭️ Skipping notification: notifyAt is in the future: " + n.getNotifyAt());
+                    continue;
+                }
+
+                // Waiting before retrying a failed email
+                if (n.getNextEmailAttemptAt() != null && n.getNextEmailAttemptAt().isAfter(nowUTC)) {
                     continue;
                 }
 
@@ -336,9 +345,11 @@ public class NotificationService {
                         handled = true;
                         System.out.println("✅ Email sent to " + user.getEmail());
                     } catch (Exception e) {
-                        System.err.println("❌ Failed to send email: " + e.getMessage());
-                        e.printStackTrace();
-                        continue;
+                        if (scheduleEmailRetry(n, e, nowUTC)) {
+                            notificationRepository.save(n);
+                            continue;
+                        }
+                        handled = true; // gave up on email; the notification is done
                     }
                 }
                 
@@ -391,6 +402,35 @@ public class NotificationService {
         return updatedUser;
     }
 
+    /** Total email attempts per notification before giving up. */
+    static final int MAX_EMAIL_ATTEMPTS = 5;
+
+    /** Wait after the 1st, 2nd, 3rd and 4th failed attempt. */
+    private static final Duration[] EMAIL_RETRY_DELAYS = {
+            Duration.ofMinutes(1), Duration.ofMinutes(5), Duration.ofMinutes(15), Duration.ofMinutes(60)
+    };
+
+    /**
+     * Records a failed email. Returns true if it will be retried later, false once it has
+     * failed MAX_EMAIL_ATTEMPTS times, so a permanent problem (wrong password, unverified
+     * sender) can't keep sending and use up the provider's quota.
+     */
+    boolean scheduleEmailRetry(Notification n, Exception error, Instant now) {
+        int attempts = n.getEmailAttempts() + 1;
+        n.setEmailAttempts(attempts);
+        n.setLastEmailError(String.valueOf(error.getMessage()));
+        if (attempts >= MAX_EMAIL_ATTEMPTS) {
+            n.setNextEmailAttemptAt(null);
+            log.error("Giving up on email for notification {} after {} attempts: {}", n.getId(), attempts, error.getMessage());
+            return false;
+        }
+        Duration delay = EMAIL_RETRY_DELAYS[Math.min(attempts, EMAIL_RETRY_DELAYS.length) - 1];
+        n.setNextEmailAttemptAt(now.plus(delay));
+        log.warn("Email for notification {} failed (attempt {} of {}), retrying in {} min: {}",
+                n.getId(), attempts, MAX_EMAIL_ATTEMPTS, delay.toMinutes(), error.getMessage());
+        return true;
+    }
+
     /**
      * Delete notification
      */
@@ -418,7 +458,7 @@ public class NotificationService {
             System.out.println("   To: " + user.getEmail());
             System.out.println("   Subject: " + subject);
             
-            sesService.sendHtmlEmail(user.getEmail(), subject, htmlBody);
+            emailService.sendHtmlEmail(user.getEmail(), subject, htmlBody);
             System.out.println("✅ Email sent successfully to " + user.getEmail());
         } catch (Exception e) {
             System.err.println("❌ Failed to send email to " + user.getEmail());

@@ -54,6 +54,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // Public endpoints
                 .requestMatchers("/auth/**").permitAll()
+                .requestMatchers("/test/send-test-email").authenticated() // Sends real email: signed-in users only
                 .requestMatchers("/test/**").permitAll()
                 .requestMatchers("/feedback").permitAll() // Allow anonymous feedback submission
                 .requestMatchers("/login/**", "/oauth2/**").permitAll() // OAuth2 endpoints

@@ -20,7 +20,29 @@ spring:
       uri: ${MONGODB_URI}
       database: ${MONGODB_DB}
 
+  # Outgoing email over SMTP, set up for SMTP2GO (used when app.email.provider is smtp2go).
+  # Port 2525 is used because many hosts block 25, 465 and 587; SMTP2GO also accepts 587 and 8025.
+  mail:
+    host: ${SMTP2GO_HOST:mail.smtp2go.com}
+    port: ${SMTP2GO_PORT:2525}
+    username: ${SMTP2GO_USERNAME:}
+    password: ${SMTP2GO_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          connectiontimeout: 10000
+          timeout: 10000
+          writetimeout: 10000
+
 app:
+  email:
+    provider: ${EMAIL_PROVIDER:smtp2go}   # smtp2go (default) or ses
+    from: ${EMAIL_FROM:${AWS_SES_FROM_EMAIL:}}   # a verified sender at the provider
+    from-name: ${EMAIL_FROM_NAME:JobTracker}
   cors:
     allowed-origins: "http://localhost:3000"
 
@@ -31,8 +53,6 @@ aws:
     secretKey: ${AWS_SECRET_ACCESS_KEY}
   s3:
     bucket: ${AWS_S3_BUCKET}
-  ses:
-    fromEmail: ${AWS_SES_FROM_EMAIL}
 resume:
   parser:
     version: v1   # default stays v1 everywhere unless overridden
@@ -68,6 +88,11 @@ jobs:
 
 server:
   port: 8080
+
+management:
+  health:
+    mail:
+      enabled: false   # don't mark the app unhealthy when the mail server is slow or unreachable
 
 ---
 
