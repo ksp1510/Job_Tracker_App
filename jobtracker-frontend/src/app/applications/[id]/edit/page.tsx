@@ -4,7 +4,6 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { Navbar } from '@/components/layout/Navbar';
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api';
 import { Application, ApplicationStatus } from '@/lib/types';
@@ -113,17 +112,16 @@ export default function EditApplicationPage() {
   };
 
   if (!isAuthenticated) {
-    return <div>Loading...</div>;
+    return <div className="flex justify-center py-24"><div className="spinner h-8 w-8" /></div>;
   }
 
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <Navbar />
-        <div className="max-w-3xl mx-auto py-6 sm:px-6 lg:px-8">
+        <div className="max-w-3xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
           <div className="animate-pulse">
             <div className="h-8 bg-gray-200 rounded w-1/3 mb-4"></div>
-            <div className="bg-white shadow rounded-lg p-6">
+            <div className="bg-white rounded-xl border border-gray-200 p-6">
               <div className="grid grid-cols-2 gap-4">
                 {[...Array(8)].map((_, i) => (
                   <div key={i}>
@@ -141,19 +139,18 @@ export default function EditApplicationPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <Navbar />
       
-      <div className="max-w-3xl mx-auto py-6 sm:px-6 lg:px-8">
+      <div className="max-w-3xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="px-4 py-6 sm:px-0">
-          <h1 className="text-2xl font-bold text-gray-900">Edit Application</h1>
+        <div className="pb-6">
+          <h1 className="text-2xl font-semibold tracking-tight text-gray-900">Edit Application</h1>
           <p className="mt-1 text-gray-600">
             Update your application details
           </p>
         </div>
 
         {/* Form */}
-        <div className="bg-white shadow rounded-lg">
+        <div className="bg-white rounded-xl border border-gray-200">
           <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-6">
             {/* Basic Information */}
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -166,7 +163,7 @@ export default function EditApplicationPage() {
                   <input
                     {...register('companyName', { required: 'Company name is required' })}
                     type="text"
-                    className="text-gray-900 pl-10 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                    className="text-gray-900 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
                   />
                 </div>
                 {errors.companyName && (
@@ -183,7 +180,7 @@ export default function EditApplicationPage() {
                   <input
                     {...register('jobTitle', { required: 'Job title is required' })}
                     type="text"
-                    className="text-gray-900 pl-10 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                    className="text-gray-900 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
                   />
                 </div>
                 {errors.jobTitle && (
@@ -202,7 +199,7 @@ export default function EditApplicationPage() {
                   <input
                     {...register('jobLocation')}
                     type="text"
-                    className="text-gray-900 pl-10 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                    className="text-gray-900 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
                   />
                 </div>
               </div>
@@ -216,7 +213,7 @@ export default function EditApplicationPage() {
                   <input
                     {...register('salary')}
                     type="text"
-                    className="text-gray-900 pl-10 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                    className="text-gray-900 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
                   />
                 </div>
               </div>
@@ -250,7 +247,7 @@ export default function EditApplicationPage() {
                   <input
                     {...register('appliedDate')}
                     type="date"
-                    className="text-gray-900 pl-10 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                    className="text-gray-900 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
                   />
                 </div>
               </div>
@@ -267,7 +264,7 @@ export default function EditApplicationPage() {
                   <input
                     {...register('interviewDate')}
                     type="datetime-local"
-                    className="text-gray-900 pl-10 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                    className="text-gray-900 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
                   />
                 </div>
               </div>
@@ -283,7 +280,7 @@ export default function EditApplicationPage() {
                   <input
                     {...register('assessmentDeadline')}
                     type="datetime-local"
-                    className="text-gray-900 pl-10 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                    className="text-gray-900 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
                   />
                 </div>
               </div>
@@ -299,7 +296,7 @@ export default function EditApplicationPage() {
                   <input
                     {...register('jobLink')}
                     type="url"
-                    className="text-gray-900 pl-10 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                    className="text-gray-900 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
                   />
                 </div>
               </div>
@@ -313,7 +310,7 @@ export default function EditApplicationPage() {
                   <input
                     {...register('recruiterContact')}
                     type="text"
-                    className="text-gray-900 pl-10 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                    className="text-gray-900 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
                   />
                 </div>
               </div>
@@ -328,7 +325,7 @@ export default function EditApplicationPage() {
                 <input
                   {...register('referral')}
                   type="text"
-                  className="text-gray-900 pl-10 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                  className="text-gray-900 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
                 />
               </div>
             </div>

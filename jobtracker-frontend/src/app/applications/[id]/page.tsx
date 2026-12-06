@@ -4,7 +4,6 @@
 'use client';
 
 import { useAuth } from '@/context/AuthContext';
-import { Navbar } from '@/components/layout/Navbar';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api';
 import { useParams, useRouter } from 'next/navigation';
@@ -61,17 +60,16 @@ export default function ApplicationDetailPage() {
   };
 
   if (!isAuthenticated) {
-    return <div>Loading...</div>;
+    return <div className="flex justify-center py-24"><div className="spinner h-8 w-8" /></div>;
   }
 
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <Navbar />
-        <div className="max-w-4xl mx-auto py-6 sm:px-6 lg:px-8">
+        <div className="max-w-4xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
           <div className="animate-pulse">
             <div className="h-8 bg-gray-200 rounded w-1/3 mb-4"></div>
-            <div className="bg-white shadow rounded-lg p-6">
+            <div className="bg-white rounded-xl border border-gray-200 p-6">
               <div className="grid grid-cols-2 gap-6">
                 {[...Array(8)].map((_, i) => (
                   <div key={i}>
@@ -90,8 +88,7 @@ export default function ApplicationDetailPage() {
   if (error || !application) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <Navbar />
-        <div className="max-w-4xl mx-auto py-6 sm:px-6 lg:px-8">
+        <div className="max-w-4xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
           <div className="text-center">
             <h3 className="text-lg font-medium text-gray-900">Application not found</h3>
             <p className="mt-1 text-sm text-gray-500">
@@ -114,11 +111,10 @@ export default function ApplicationDetailPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <Navbar />
       
-      <div className="max-w-4xl mx-auto py-6 sm:px-6 lg:px-8">
+      <div className="max-w-4xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="px-4 py-6 sm:px-0">
+        <div className="pb-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
               <button
@@ -129,7 +125,7 @@ export default function ApplicationDetailPage() {
                 Back
               </button>
               <div>
-                <h1 className="text-2xl font-bold text-gray-900">
+                <h1 className="text-2xl font-semibold tracking-tight text-gray-900">
                   {application.jobTitle}
                 </h1>
                 <p className="mt-1 text-lg text-gray-600">
@@ -158,7 +154,7 @@ export default function ApplicationDetailPage() {
         </div>
 
         {/* Application Details */}
-        <div className="bg-white shadow rounded-lg">
+        <div className="bg-white rounded-xl border border-gray-200">
           <div className="px-4 py-5 sm:p-6">
             {/* Status Badge */}
             <div className="mb-6">
@@ -318,7 +314,7 @@ export default function ApplicationDetailPage() {
         />
 
         {/* Quick Actions */}
-        <div className="mt-8 bg-white shadow rounded-lg">
+        <div className="mt-8 bg-white rounded-xl border border-gray-200">
           <div className="px-4 py-5 sm:p-6">
             <h3 className="text-lg font-medium text-gray-900 mb-4">Quick Actions</h3>
             <div className="flex flex-wrap gap-3">

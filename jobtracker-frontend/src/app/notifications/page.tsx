@@ -6,7 +6,6 @@ import Link from 'next/link';
 
 import { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { Navbar } from '@/components/layout/Navbar';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api';
 import { Notification, Application } from '@/lib/types';
@@ -426,19 +425,18 @@ export default function NotificationsPage() {
     : allNotifications;
 
   if (!isAuthenticated) {
-    return <div>Loading...</div>;
+    return <div className="flex justify-center py-24"><div className="spinner h-8 w-8" /></div>;
   }
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <Navbar />
       
-      <div className="max-w-4xl mx-auto py-6 sm:px-6 lg:px-8">
+      <div className="max-w-4xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="px-4 py-6 sm:px-0">
+        <div className="pb-6">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">Notifications & Reminders</h1>
+              <h1 className="text-2xl font-semibold tracking-tight text-gray-900">Notifications & Reminders</h1>
               <p className="mt-1 text-gray-600">
                 Stay on top of your job search with smart reminders
               </p>
@@ -480,7 +478,7 @@ export default function NotificationsPage() {
         </div>
 
         {/* Notifications List */}
-        <div className="bg-white shadow rounded-lg">
+        <div className="bg-white rounded-xl border border-gray-200">
           {isLoading ? (
             <div className="animate-pulse p-6">
               {[...Array(5)].map((_, i) => (

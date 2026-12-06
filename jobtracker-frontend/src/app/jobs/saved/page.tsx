@@ -6,7 +6,6 @@
 
 import { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { Navbar } from '@/components/layout/Navbar';
 import { useQuery, useMutation, useQueryClient, useQueries } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api';
 import { SavedJob, JobListing } from '@/lib/types';
@@ -89,19 +88,18 @@ export default function SavedJobsPage() {
   };
 
   if (!isAuthenticated) {
-    return <div>Loading...</div>;
+    return <div className="flex justify-center py-24"><div className="spinner h-8 w-8" /></div>;
   }
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <Navbar />
       
-      <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="px-4 py-6 sm:px-0">
+        <div className="pb-6">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">Saved Jobs</h1>
+              <h1 className="text-2xl font-semibold tracking-tight text-gray-900">Saved Jobs</h1>
               <p className="mt-1 text-gray-600">
                 Jobs you've bookmarked for later review
               </p>
@@ -117,9 +115,9 @@ export default function SavedJobsPage() {
         </div>
 
         {/* Search */}
-        <div className="px-4 py-4 sm:px-0">
+        <div className="py-4">
           <div className="relative">
-          
+            <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
             <input
               type="text"
               placeholder="Search from saved jobs..."
@@ -131,7 +129,7 @@ export default function SavedJobsPage() {
         </div>
 
         {/* Saved Jobs List */}
-        <div className="bg-white shadow rounded-lg">
+        <div className="bg-white rounded-xl border border-gray-200">
           {isLoading ? (
             <div className="animate-pulse p-6">
               {[...Array(3)].map((_, i) => (

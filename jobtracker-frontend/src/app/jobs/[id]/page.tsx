@@ -5,7 +5,6 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { Navbar } from '@/components/layout/Navbar';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api';
 import { JobListing } from '@/lib/types';
@@ -143,17 +142,16 @@ export default function JobDetailPage() {
   };
 
   if (!isAuthenticated) {
-    return <div>Loading...</div>;
+    return <div className="flex justify-center py-24"><div className="spinner h-8 w-8" /></div>;
   }
 
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <Navbar />
-        <div className="max-w-5xl mx-auto py-6 sm:px-6 lg:px-8">
+        <div className="max-w-5xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
           <div className="animate-pulse">
             <div className="h-8 bg-gray-200 rounded w-1/4 mb-6"></div>
-            <div className="bg-white shadow rounded-lg p-8">
+            <div className="bg-white rounded-xl border border-gray-200 p-8">
               <div className="h-10 bg-gray-200 rounded w-3/4 mb-4"></div>
               <div className="h-6 bg-gray-200 rounded w-1/2 mb-8"></div>
               <div className="grid grid-cols-2 gap-6 mb-8">
@@ -179,8 +177,7 @@ export default function JobDetailPage() {
   if (error || !job) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <Navbar />
-        <div className="max-w-5xl mx-auto py-6 sm:px-6 lg:px-8">
+        <div className="max-w-5xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
           <div className="text-center py-12">
             <h3 className="text-lg font-medium text-gray-900">Job not found</h3>
             <p className="mt-1 text-sm text-gray-500">
@@ -203,9 +200,8 @@ export default function JobDetailPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <Navbar />
       
-      <div className="max-w-5xl mx-auto py-6 sm:px-6 lg:px-8">
+      <div className="max-w-5xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
         {/* Back Button */}
         <div className="mb-6">
           <button
@@ -218,12 +214,12 @@ export default function JobDetailPage() {
         </div>
 
         {/* Job Header */}
-        <div className="bg-white shadow rounded-lg overflow-hidden">
+        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
           <div className="p-8">
             {/* Title and Actions */}
             <div className="flex items-start justify-between mb-6">
               <div className="flex-1">
-                <h1 className="text-3xl font-bold text-gray-900 mb-2">
+                <h1 className="text-3xl font-semibold tracking-tight text-gray-900 mb-2">
                   {job.title}
                 </h1>
                 <div className="flex items-center space-x-4 text-lg text-gray-600">
@@ -367,8 +363,8 @@ export default function JobDetailPage() {
         </div>
 
         {/* Job Description */}
-        <div className="mt-6 bg-white shadow rounded-lg p-8">
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">Job Description</h2>
+        <div className="mt-6 bg-white rounded-xl border border-gray-200 p-8">
+          <h2 className="text-2xl font-semibold tracking-tight text-gray-900 mb-4">Job Description</h2>
           <div className="prose max-w-none">
             <p className="text-gray-700 whitespace-pre-wrap leading-relaxed">
               {job.description}
@@ -378,8 +374,8 @@ export default function JobDetailPage() {
 
         {/* Skills Section */}
         {job.skills && job.skills.length > 0 && (
-          <div className="mt-6 bg-white shadow rounded-lg p-8">
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">Required Skills</h2>
+          <div className="mt-6 bg-white rounded-xl border border-gray-200 p-8">
+            <h2 className="text-2xl font-semibold tracking-tight text-gray-900 mb-4">Required Skills</h2>
             <div className="flex flex-wrap gap-2">
               {job.skills.map((skill, index) => (
                 <span
@@ -394,8 +390,8 @@ export default function JobDetailPage() {
         )}
 
         {/* Additional Information */}
-        <div className="mt-6 bg-white shadow rounded-lg p-8">
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">Additional Information</h2>
+        <div className="mt-6 bg-white rounded-xl border border-gray-200 p-8">
+          <h2 className="text-2xl font-semibold tracking-tight text-gray-900 mb-4">Additional Information</h2>
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <dt className="text-sm font-medium text-gray-500">Found on</dt>

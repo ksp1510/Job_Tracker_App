@@ -4,7 +4,6 @@
 
 import { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { Navbar } from '@/components/layout/Navbar';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api';
 import { Application, ApplicationStatus } from '@/lib/types';
@@ -214,7 +213,7 @@ export default function DashboardPage() {
   });
 
   if (!isAuthenticated) {
-    return <div>Loading...</div>;
+    return <div className="flex justify-center py-24"><div className="spinner h-8 w-8" /></div>;
   }
 
   // Calculate stats
@@ -245,12 +244,11 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <Navbar />
       
-      <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
         {/* Welcome Header */}
-        <div className="px-4 py-6 sm:px-0">
-          <h1 className="text-3xl font-bold text-gray-900">
+        <div className="pb-6">
+          <h1 className="text-3xl font-semibold tracking-tight text-gray-900">
             Welcome back, {user?.firstName}!
           </h1>
           <p className="mt-1 text-lg text-gray-600">
@@ -262,7 +260,7 @@ export default function DashboardPage() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-8">
           <Link
             href="/jobs"
-            className="relative group bg-white p-6 focus-within:ring-2 focus-within:ring-inset focus-within:ring-indigo-500 rounded-lg shadow hover:shadow-md transition-shadow"
+            className="relative group bg-white p-6 focus-within:ring-2 focus-within:ring-inset focus-within:ring-indigo-500 rounded-xl border border-gray-200 hover:border-indigo-200 hover:shadow-sm transition"
           >
             <div>
               <span className="rounded-lg inline-flex p-3 bg-blue-50 text-blue-600 group-hover:bg-blue-100">
@@ -279,7 +277,7 @@ export default function DashboardPage() {
           
           <Link
             href="/applications/new"
-            className="relative group bg-white p-6 focus-within:ring-2 focus-within:ring-inset focus-within:ring-indigo-500 rounded-lg shadow hover:shadow-md transition-shadow"
+            className="relative group bg-white p-6 focus-within:ring-2 focus-within:ring-inset focus-within:ring-indigo-500 rounded-xl border border-gray-200 hover:border-indigo-200 hover:shadow-sm transition"
           >
             <div>
               <span className="rounded-lg inline-flex p-3 bg-indigo-50 text-indigo-600 group-hover:bg-indigo-100">
@@ -296,7 +294,7 @@ export default function DashboardPage() {
 
           <Link
             href="/applications"
-            className="relative group bg-white p-6 focus-within:ring-2 focus-within:ring-inset focus-within:ring-indigo-500 rounded-lg shadow hover:shadow-md transition-shadow"
+            className="relative group bg-white p-6 focus-within:ring-2 focus-within:ring-inset focus-within:ring-indigo-500 rounded-xl border border-gray-200 hover:border-indigo-200 hover:shadow-sm transition"
           >
             <div>
               <span className="rounded-lg inline-flex p-3 bg-green-50 text-green-600 group-hover:bg-green-100">
@@ -313,7 +311,7 @@ export default function DashboardPage() {
 
           <Link
             href="/notifications"
-            className="relative group bg-white p-6 focus-within:ring-2 focus-within:ring-inset focus-within:ring-indigo-500 rounded-lg shadow hover:shadow-md transition-shadow"
+            className="relative group bg-white p-6 focus-within:ring-2 focus-within:ring-inset focus-within:ring-indigo-500 rounded-xl border border-gray-200 hover:border-indigo-200 hover:shadow-sm transition"
           >
             <div>
               <span className="rounded-lg inline-flex p-3 bg-yellow-50 text-yellow-600 group-hover:bg-yellow-100">
@@ -336,7 +334,7 @@ export default function DashboardPage() {
 
         {/* Stats Grid */}
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 mb-8">
-          <div className="bg-white overflow-hidden shadow rounded-lg">
+          <div className="bg-white overflow-hidden rounded-xl border border-gray-200">
             <div className="p-5">
               <div className="flex items-center">
                 <div className="flex-shrink-0">
@@ -356,7 +354,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="bg-white overflow-hidden shadow rounded-lg">
+          <div className="bg-white overflow-hidden rounded-xl border border-gray-200">
             <div className="p-5">
               <div className="flex items-center">
                 <div className="flex-shrink-0">
@@ -376,7 +374,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="bg-white overflow-hidden shadow rounded-lg">
+          <div className="bg-white overflow-hidden rounded-xl border border-gray-200">
             <div className="p-5">
               <div className="flex items-center">
                 <div className="flex-shrink-0">
@@ -396,7 +394,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="bg-white overflow-hidden shadow rounded-lg">
+          <div className="bg-white overflow-hidden rounded-xl border border-gray-200">
             <div className="p-5">
               <div className="flex items-center">
                 <div className="flex-shrink-0">
@@ -420,7 +418,7 @@ export default function DashboardPage() {
         {/* Main Content Grid */}
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
           {/* Recent Applications */}
-          <div className="bg-white shadow rounded-lg">
+          <div className="bg-white rounded-xl border border-gray-200">
             <div className="px-4 py-5 sm:p-6">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg leading-6 font-medium text-gray-900">
@@ -504,7 +502,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Upcoming Interviews & Assessments - ENHANCED: Clickable */}
-          <div className="bg-white shadow rounded-lg">
+          <div className="bg-white rounded-xl border border-gray-200">
             <div className="px-4 py-5 sm:p-6">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg leading-6 font-medium text-gray-900">
@@ -580,7 +578,7 @@ export default function DashboardPage() {
 
         {/* Recent Notifications */}
         {unreadNotifications.length > 0 && (
-          <div className="mt-8 bg-white shadow rounded-lg">
+          <div className="mt-8 bg-white rounded-xl border border-gray-200">
             <div className="px-4 py-5 sm:p-6">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg leading-6 font-medium text-gray-900">

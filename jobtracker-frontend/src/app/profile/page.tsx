@@ -8,7 +8,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { ArrowUpTrayIcon, SparklesIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
 import { useAuth } from '@/context/AuthContext';
-import { Navbar } from '@/components/layout/Navbar';
 import { apiClient } from '@/lib/api';
 import { CandidateProfile, CandidateProfileUpdate } from '@/lib/types';
 
@@ -36,21 +35,20 @@ export default function ProfilePage() {
     enabled: isAuthenticated,
   });
 
-  if (!isAuthenticated) return <div>Loading...</div>;
+  if (!isAuthenticated) return <div className="flex justify-center py-24"><div className="spinner h-8 w-8" /></div>;
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <Navbar />
-      <div className="max-w-4xl mx-auto py-6 px-4 sm:px-6 lg:px-8 space-y-6">
+      <div className="max-w-4xl mx-auto px-4 py-8 sm:px-6 lg:px-8 space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Your profile</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-gray-900">Your profile</h1>
           <p className="mt-1 text-gray-600">
             Built from your resume by AI. Correct anything it got wrong: your matches use this profile.
           </p>
         </div>
 
         {isLoading ? (
-          <div className="bg-white shadow rounded-lg p-6 animate-pulse h-48" />
+          <div className="bg-white rounded-xl border border-gray-200 p-6 animate-pulse h-48" />
         ) : (
           <>
             {profile && <ProfileEditor profile={profile} />}
@@ -95,7 +93,7 @@ function ResumeUpload({ hasProfile, onBuilt }: { hasProfile: boolean; onBuilt: (
   };
 
   return (
-    <div className="bg-white shadow rounded-lg p-6">
+    <div className="bg-white rounded-xl border border-gray-200 p-6">
       <h2 className="text-lg font-medium text-gray-900">
         {hasProfile ? 'Replace with a newer resume' : 'Start with your resume'}
       </h2>
@@ -202,7 +200,7 @@ function ProfileEditor({ profile }: { profile: CandidateProfile }) {
 
   return (
     <form
-      className="bg-white shadow rounded-lg p-6 space-y-5"
+      className="bg-white rounded-xl border border-gray-200 p-6 space-y-5"
       onSubmit={(e) => { e.preventDefault(); save.mutate(); }}
     >
       <div className="flex items-start justify-between">

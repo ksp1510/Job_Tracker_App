@@ -57,7 +57,7 @@ export function InterviewPrep({ applicationId }: { applicationId: string }) {
       old ? { ...old, answers: [a, ...old.answers] } : old);
 
   return (
-    <div className="mt-8 bg-white shadow rounded-lg">
+    <div className="mt-8 bg-white rounded-xl border border-gray-200">
       <div className="px-4 py-5 sm:p-6">
         <div className="flex items-center gap-2">
           <ChatBubbleLeftRightIcon className="h-5 w-5 text-indigo-600" />

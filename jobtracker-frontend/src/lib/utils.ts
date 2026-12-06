@@ -75,20 +75,26 @@ export function timeAgo(date: string | Date): string {
 }
 
 export function getStatusColor(status: string): string {
-  switch (status.toUpperCase()) {
+  switch ((status ?? '').toUpperCase()) {
     case 'APPLIED':
-      return 'bg-blue-100 text-blue-800';
+      return 'bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-600/20';
+    case 'ASSESSMENT':
+      return 'bg-violet-50 text-violet-700 ring-1 ring-inset ring-violet-600/20';
     case 'INTERVIEW':
-      return 'bg-yellow-100 text-yellow-800';
+      return 'bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-600/20';
     case 'OFFER':
-      return 'bg-green-100 text-green-800';
+      return 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20';
     case 'REJECTED':
-      return 'bg-red-100 text-red-800';
-    case 'WITHDRAWN':
-      return 'bg-gray-100 text-gray-800';
+      return 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-600/20';
     default:
-      return 'bg-gray-100 text-gray-800';
+      return 'bg-gray-50 text-gray-600 ring-1 ring-inset ring-gray-500/20';
   }
+}
+
+/** "INTERVIEW" to "Interview". */
+export function statusLabel(status: string): string {
+  const s = (status ?? '').toLowerCase();
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 export function truncate(text: string, length: number): string {
