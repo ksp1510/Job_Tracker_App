@@ -21,6 +21,8 @@ import {
   ResumeParseResult,
   AssistKind,
   ApplicationAssistView,
+  InterviewAnswer,
+  InterviewPrepState,
 } from './types';
 
 class ApiClient {
@@ -399,6 +401,26 @@ class ApiClient {
   ): Promise<ApplicationAssistView> {
     const path = kind.toLowerCase().replace('_', '-');
     const response = await this.client.post(`/applications/${applicationId}/assistant/${path}`, options, { timeout: 120000 });
+    return response.data;
+  }
+
+  // ===== AI: interview prep =====
+
+  async getInterviewPrep(applicationId: string): Promise<InterviewPrepState> {
+    const response = await this.client.get(`/applications/${applicationId}/interview`);
+    return response.data;
+  }
+
+  async prepareInterview(
+    applicationId: string,
+    options: { focus?: string; regenerate?: boolean } = {},
+  ): Promise<InterviewPrepState> {
+    const response = await this.client.post(`/applications/${applicationId}/interview/questions`, options, { timeout: 120000 });
+    return response.data;
+  }
+
+  async practiceInterviewAnswer(applicationId: string, questionId: string, answer: string): Promise<InterviewAnswer> {
+    const response = await this.client.post(`/applications/${applicationId}/interview/answers`, { questionId, answer }, { timeout: 120000 });
     return response.data;
   }
 

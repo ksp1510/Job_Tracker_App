@@ -273,3 +273,43 @@ export interface ApplicationAssistView {
     result: ApplicationAssist;
     stale: boolean;   // the profile or the job details changed since it was made
 }
+
+// ===== AI: interview prep =====
+
+export type InterviewCategory = 'TECHNICAL' | 'BEHAVIOURAL' | 'EXPERIENCE' | 'GAP' | 'MOTIVATION';
+
+export interface InterviewQuestion {
+    id: string;
+    category: InterviewCategory;
+    question: string;
+    why?: string;
+    tips: string[];
+    drawOn: string[];
+}
+
+export interface InterviewPrep {
+    id: string;
+    focus?: string;
+    questions: InterviewQuestion[];
+    questionsToAsk: string[];
+    createdAt: string;
+}
+
+export interface InterviewAnswer {
+    id: string;
+    questionId: string;
+    question: string;
+    answer: string;
+    score: number;          // 1-5
+    summary: string;
+    strengths: string[];
+    improvements: string[];
+    improvedAnswer?: string;
+    createdAt: string;
+}
+
+export interface InterviewPrepState {
+    prep: InterviewPrep | null;
+    stale: boolean;              // the profile or the job details changed since it was made
+    answers: InterviewAnswer[];  // newest first
+}

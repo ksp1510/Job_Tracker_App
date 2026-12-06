@@ -754,10 +754,11 @@ For testing against production:
 - `GET /reports/pdf` - Generate PDF report
 
 #### AI Interview Prep
-- `POST /ai/interview-prep` - Save Q&A
-- `GET /ai/interview-prep` - Get all questions
-- `GET /ai/interview-prep/category/{category}` - Get by category
-- `POST /ai/interview-prep/{id}/bookmark` - Toggle bookmark
+- `GET /applications/{id}/interview` - Questions and practice answers for an application
+- `POST /applications/{id}/interview/questions` - Prepare likely questions
+- `POST /applications/{id}/interview/answers` - Feedback on a practice answer
+
+See [AI: interview prep](#ai-interview-prep) below.
 
 #### Testing
 - `POST /test/send-test-email` - Send a test email to your own address (signed in)
@@ -1040,3 +1041,19 @@ All require sign-in and a profile (see above). Results are kept per application;
 | `POST /applications/{id}/assistant/cover-letter` | A 250–350 word cover letter draft |
 
 Body (optional): `{"instructions": "keep it short", "regenerate": false}`. An up-to-date result with the same instructions is returned without a new AI call unless `regenerate` is true. At most `AI_ASSISTANT_DAILY_LIMIT` (default 20) new results per user per 24 hours (429 after that). Deleting an application deletes its results.
+
+## AI: interview prep
+
+All require sign-in and a profile. Likely interview questions for one application, grounded in your profile, plus practice answers with feedback.
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /applications/{id}/interview` | `{prep, stale, answers}`: the newest question set (or `null`), whether the profile or job details changed since, and its practice answers, newest first |
+| `POST /applications/{id}/interview/questions` | 8–10 likely questions, each with `id` (`q1`…), `category` (`TECHNICAL`/`BEHAVIOURAL`/`EXPERIENCE`/`GAP`/`MOTIVATION`), `why`, `tips` and `drawOn` (your real experiences to use), plus `questionsToAsk` for the interviewer |
+| `POST /applications/{id}/interview/answers` | Feedback on a practice answer: `score` (1–5), `summary`, `strengths`, `improvements`, `improvedAnswer` (uses only facts from your answer and profile) |
+
+Questions body (optional): `{"focus": "45-minute technical round with the team lead", "regenerate": false}`. An up-to-date set with the same `focus` is returned without a new AI call unless `regenerate` is true. The application's stage and interview date are used too.
+
+Answers body: `{"questionId": "q3", "answer": "…"}`, 20–4000 characters; the question must be in the newest set (400 otherwise).
+
+Question sets and feedback share `AI_INTERVIEW_DAILY_LIMIT` (default 40) per user per 24 hours (429 after that). Deleting an application deletes its prep and answers.
