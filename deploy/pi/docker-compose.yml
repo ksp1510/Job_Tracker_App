@@ -1,0 +1,37 @@
+# Job Tracker backend on a Raspberry Pi, reached through a Cloudflare Tunnel.
+# Nothing is published on the Pi's network ports: all traffic arrives via cloudflared.
+# Setup: deploy/pi/README.md
+
+services:
+  backend:
+    build: ../../jobtracker-backend
+    image: jobtracker-backend:local
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATA_MONGODB_AUTO_INDEX_CREATION: "true"
+      SERVER_FORWARD_HEADERS_STRATEGY: native   # trust cloudflared's https/host headers
+      TZ: UTC
+    mem_limit: 1536m
+    healthcheck:
+      # bash (not sh) for /dev/tcp; the image has no curl.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 180s
+    logging: &logging
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?set CLOUDFLARE_TUNNEL_TOKEN in .env}
+    depends_on:
+      backend:
+        condition: service_healthy
+    logging: *logging

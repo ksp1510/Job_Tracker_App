@@ -44,7 +44,7 @@ app:
     from: ${EMAIL_FROM:${AWS_SES_FROM_EMAIL:}}   # a verified sender at the provider
     from-name: ${EMAIL_FROM_NAME:JobTracker}
   cors:
-    allowed-origins: "http://localhost:3000"
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}   # comma-separated
 
 aws:
   region: ${AWS_REGION}
