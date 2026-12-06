@@ -10,6 +10,7 @@ import { Navbar } from '@/components/layout/Navbar';
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api';
 import { Application, ApplicationStatus } from '@/lib/types';
+import { dateToInstant } from '@/lib/utils';
 import { useForm } from 'react-hook-form';
 import { useRouter, useSearchParams } from 'next/navigation';
 import toast from 'react-hot-toast';
@@ -103,7 +104,7 @@ function NewApplicationForm() {
           return isNaN(num) ? undefined : num;
         })(),
         notes: data.notes,
-        appliedDate: data.appliedDate,
+        appliedDate: dateToInstant(data.appliedDate),
         referral: data.referral,
         interviewDate: data.interviewDate,
         assessmentDeadline: data.assessmentDeadline,
