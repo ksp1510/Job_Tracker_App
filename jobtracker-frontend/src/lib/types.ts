@@ -313,3 +313,18 @@ export interface InterviewPrepState {
     stale: boolean;              // the profile or the job details changed since it was made
     answers: InterviewAnswer[];  // newest first
 }
+
+// ===== AI: follow-up emails =====
+
+export type EmailPurpose = 'FOLLOW_UP' | 'THANK_YOU' | 'CHECK_IN' | 'KEEP_IN_TOUCH';
+
+export interface FollowUpEmail {
+    id: string;
+    applicationId: string;
+    purpose: EmailPurpose;
+    recipientName?: string;
+    notes?: string;
+    subject: string;
+    body: string;
+    createdAt: string;
+}

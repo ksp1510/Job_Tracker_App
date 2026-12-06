@@ -45,6 +45,7 @@ app:
     from-name: ${EMAIL_FROM_NAME:JobTracker}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}   # comma-separated
+  frontend-url: ${FRONTEND_URL:http://localhost:3000}   # the website, for links in reminder emails
 
 aws:
   region: ${AWS_REGION}
@@ -76,6 +77,8 @@ ai:
     daily-limit: ${AI_ASSISTANT_DAILY_LIMIT:20}      # fit/bullets/cover letters per user, rolling 24 hours
   interview:
     daily-limit: ${AI_INTERVIEW_DAILY_LIMIT:40}      # interview questions + practice feedback per user, rolling 24 hours
+  follow-up:
+    daily-limit: ${AI_FOLLOW_UP_DAILY_LIMIT:20}      # drafted emails per user, rolling 24 hours
 
 auth0:
   domain: ${AUTH0_DOMAIN}

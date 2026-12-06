@@ -13,6 +13,7 @@ import toast from 'react-hot-toast';
 import Link from 'next/link';
 import { ApplicationAssistant } from '@/components/ApplicationAssistant';
 import { InterviewPrep } from '@/components/InterviewPrep';
+import { FollowUpEmails } from '@/components/FollowUpEmails';
 import {
   PencilIcon,
   TrashIcon,
@@ -310,6 +311,11 @@ export default function ApplicationDetailPage() {
         {/* AI assistant: fit analysis, tailored bullets, cover letter */}
         <ApplicationAssistant applicationId={application.id} />
         <InterviewPrep applicationId={application.id} />
+        <FollowUpEmails
+          applicationId={application.id}
+          status={application.status}
+          recruiterContact={application.recruiterContact}
+        />
 
         {/* Quick Actions */}
         <div className="mt-8 bg-white shadow rounded-lg">

@@ -760,6 +760,12 @@ For testing against production:
 
 See [AI: interview prep](#ai-interview-prep) below.
 
+#### AI Follow-up Emails
+- `GET /applications/{id}/emails` - Recent email drafts for an application
+- `POST /applications/{id}/emails` - Draft an email
+
+See [AI: follow-up emails](#ai-follow-up-emails) below.
+
 #### Testing
 - `POST /test/send-test-email` - Send a test email to your own address (signed in)
 - `GET /test/api-keys-status` - Check API keys
@@ -1057,3 +1063,18 @@ Questions body (optional): `{"focus": "45-minute technical round with the team l
 Answers body: `{"questionId": "q3", "answer": "…"}`, 20–4000 characters; the question must be in the newest set (400 otherwise).
 
 Question sets and feedback share `AI_INTERVIEW_DAILY_LIMIT` (default 40) per user per 24 hours (429 after that). Deleting an application deletes its prep and answers.
+
+## AI: follow-up emails
+
+All require sign-in and a profile. Short email drafts about one application, for the user to edit and send from their own email; the app never sends them.
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /applications/{id}/emails` | Up to 20 recent drafts, newest first: `purpose`, `recipientName`, `notes`, `subject`, `body`, `createdAt` |
+| `POST /applications/{id}/emails` | A new draft |
+
+Body: `{"purpose": "FOLLOW_UP", "recipientName": "Priya", "notes": "we talked about their Kafka migration"}`. `purpose` is required: `FOLLOW_UP` (no reply after applying), `THANK_YOU` (after an interview), `CHECK_IN` (waiting on a decision) or `KEEP_IN_TOUCH` (reply to a rejection). `recipientName` (up to 100 characters) and `notes` (up to 1000) are optional. The application's stage, applied date, interview date and contact are used too. The draft never invents details: anything missing is left out rather than filled with a placeholder.
+
+At most `AI_FOLLOW_UP_DAILY_LIMIT` (default 20) drafts per user per 24 hours (429 after that). Deleting an application deletes its drafts.
+
+Follow-up reminder emails link to `{FRONTEND_URL}/applications/{id}?email=FOLLOW_UP#follow-up`, which opens the panel with the follow-up type chosen. `FRONTEND_URL` defaults to `http://localhost:3000`; set it to the website's address in production.
