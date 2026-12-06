@@ -52,6 +52,8 @@ openai:
 ai:
   explanations:
     daily-limit: ${AI_EXPLANATIONS_DAILY_LIMIT:30}   # per user, rolling 24 hours
+  assistant:
+    daily-limit: ${AI_ASSISTANT_DAILY_LIMIT:20}      # fit/bullets/cover letters per user, rolling 24 hours
 
 auth0:
   domain: ${AUTH0_DOMAIN}
