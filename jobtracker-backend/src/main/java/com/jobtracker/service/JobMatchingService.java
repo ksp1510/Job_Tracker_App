@@ -25,10 +25,11 @@ public class JobMatchingService {
 
     // Combined score = SEMANTIC_WEIGHT * meaning + (1 - SEMANTIC_WEIGHT) * keywords.
     static final double SEMANTIC_WEIGHT = 0.7;
-    // Cosine similarity of text-embedding-3 vectors for resume/job pairs sits roughly between
-    // 0.2 (unrelated) and 0.6 (very close); map that range onto 0..1.
-    static final double COSINE_FLOOR = 0.2;
-    static final double COSINE_CEILING = 0.6;
+    // Cosine similarity of text-embedding-3-small (512 dims) vectors for profile/job pairs.
+    // Measured 2026-12-06 on a real profile: unrelated jobs (other fields) 0.47-0.55, related
+    // developer jobs 0.65-0.76. Map 0.35 (unrelated) .. 0.80 (very close) onto 0..1.
+    static final double COSINE_FLOOR = 0.35;
+    static final double COSINE_CEILING = 0.80;
     // Keyword F1 scores rarely exceed ~0.5 even for strong matches; map 0..0.5 onto 0..1.
     static final double KEYWORD_CEILING = 0.5;
 

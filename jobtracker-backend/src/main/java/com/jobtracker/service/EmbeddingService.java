@@ -102,7 +102,7 @@ public class EmbeddingService {
         append(sb, "Skills", join(p.getSkills()));
         append(sb, "Technologies", join(p.getTechnologies()));
         if (p.getTotalExperienceMonths() != null) {
-            append(sb, "Experience", (p.getTotalExperienceMonths() / 12) + " years");
+            append(sb, "Experience", String.format(java.util.Locale.ROOT, "%.1f years", p.getTotalExperienceMonths() / 12.0));
         }
         append(sb, "Summary", p.getSummary());
         return sb.toString().strip();
