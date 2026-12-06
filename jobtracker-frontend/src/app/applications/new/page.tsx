@@ -6,7 +6,6 @@
 import { useState, useEffect } from 'react';
 import { Suspense } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { Navbar } from '@/components/layout/Navbar';
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api';
 import { Application, ApplicationStatus } from '@/lib/types';
@@ -126,24 +125,23 @@ function NewApplicationForm() {
   };
 
   if (!isAuthenticated) {
-    return <div>Loading...</div>;
+    return <div className="flex justify-center py-24"><div className="spinner h-8 w-8" /></div>;
   }
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <Navbar />
       
-      <div className="max-w-3xl mx-auto py-6 sm:px-6 lg:px-8">
+      <div className="max-w-3xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="px-4 py-6 sm:px-0">
-          <h1 className="text-2xl font-bold text-gray-900">Add New Application</h1>
+        <div className="pb-6">
+          <h1 className="text-2xl font-semibold tracking-tight text-gray-900">Add New Application</h1>
           <p className="mt-1 text-gray-600">
             Track your job application and stay organized
           </p>
         </div>
 
         {/* Form */}
-        <div className="bg-white shadow rounded-lg">
+        <div className="bg-white rounded-xl border border-gray-200">
           <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-6">
             {/* Basic Information */}
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -156,7 +154,7 @@ function NewApplicationForm() {
                   <input
                     {...register('companyName', { required: 'Company name is required' })}
                     type="text"
-                    className="text-gray-900 pl-10 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                    className="text-gray-900 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
                     placeholder="e.g. Google, Microsoft"
                   />
                 </div>
@@ -174,7 +172,7 @@ function NewApplicationForm() {
                   <input
                     {...register('jobTitle', { required: 'Job title is required' })}
                     type="text"
-                    className="text-gray-900 pl-10 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                    className="text-gray-900 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
                     placeholder="e.g. Senior Software Engineer"
                   />
                 </div>
@@ -194,7 +192,7 @@ function NewApplicationForm() {
                   <input
                     {...register('jobLocation')}
                     type="text"
-                    className="text-gray-900 pl-10 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                    className="text-gray-900 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
                     placeholder="e.g. San Francisco, CA"
                   />
                 </div>
@@ -209,7 +207,7 @@ function NewApplicationForm() {
                   <input
                     {...register('salary')}
                     type="text"
-                    className="text-gray-900 pl-10 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                    className="text-gray-900 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
                     placeholder="e.g. $120,000 or 100k-150k"
                   />
                 </div>
@@ -244,7 +242,7 @@ function NewApplicationForm() {
                   <input
                     {...register('appliedDate')}
                     type="date"
-                    className="text-gray-900 pl-10 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                    className="text-gray-900 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
                   />
                 </div>
               </div>
@@ -261,7 +259,7 @@ function NewApplicationForm() {
                   <input
                     {...register('interviewDate')}
                     type="datetime-local"
-                    className="text-gray-900 pl-10 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                    className="text-gray-900 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
                   />
                 </div>
               </div>
@@ -277,7 +275,7 @@ function NewApplicationForm() {
                   <input
                     {...register('assessmentDeadline')}
                     type="datetime-local"
-                    className="text-gray-900 pl-10 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                    className="text-gray-900 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
                   />
                 </div>
               </div>
@@ -293,7 +291,7 @@ function NewApplicationForm() {
                   <input
                     {...register('jobLink')}
                     type="url"
-                    className="text-gray-900 pl-10 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                    className="text-gray-900 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
                     placeholder="https://..."
                   />
                 </div>
@@ -308,7 +306,7 @@ function NewApplicationForm() {
                   <input
                     {...register('recruiterContact')}
                     type="text"
-                    className="text-gray-900 pl-10 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                    className="text-gray-900 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
                     placeholder="recruiter@company.com"
                   />
                 </div>
@@ -324,7 +322,7 @@ function NewApplicationForm() {
                 <input
                   {...register('referral')}
                   type="text"
-                  className="text-gray-900 pl-10 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                  className="text-gray-900 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
                   placeholder="Who referred you?"
                 />
               </div>

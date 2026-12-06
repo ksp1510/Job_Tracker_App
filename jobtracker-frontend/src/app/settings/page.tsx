@@ -3,7 +3,6 @@
 'use client';
 
 import { useAuth } from '@/context/AuthContext';
-import { Navbar } from '@/components/layout/Navbar';
 import { useState, useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api';
@@ -134,18 +133,17 @@ export default function SettingsPage() {
   };
 
   if (!user) {
-    return <div>Loading...</div>;
+    return <div className="flex justify-center py-24"><div className="spinner h-8 w-8" /></div>;
   }
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <Navbar />
       
-      <div className="max-w-4xl mx-auto py-6 sm:px-6 lg:px-8">
-        <h1 className="text-2xl font-bold text-gray-900 mb-6">Settings</h1>
+      <div className="max-w-4xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+        <h1 className="text-2xl font-semibold tracking-tight text-gray-900 mb-6">Settings</h1>
 
         {/* Profile Section */}
-        <div className="bg-white shadow rounded-lg mb-6 p-6">
+        <div className="bg-white rounded-xl border border-gray-200 mb-6 p-6">
           <div className="flex items-center mb-4">
             <UserCircleIcon className="h-6 w-6 text-gray-400 mr-2" />
             <h2 className="text-lg font-medium text-gray-900">Profile Information</h2>
@@ -165,15 +163,17 @@ export default function SettingsPage() {
               <label className="block text-sm font-medium text-gray-700">Email</label>
               <p className="mt-1 text-sm text-gray-900 bg-gray-50 px-3 py-2 rounded-md">{user.email}</p>
             </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700">Role</label>
-              <p className="mt-1 text-sm text-gray-900 bg-gray-50 px-3 py-2 rounded-md capitalize">{user.role.toLowerCase()}</p>
-            </div>
+            {user.role && (
+              <div>
+                <label className="block text-sm font-medium text-gray-700">Role</label>
+                <p className="mt-1 text-sm text-gray-900 bg-gray-50 px-3 py-2 rounded-md capitalize">{user.role.toLowerCase()}</p>
+              </div>
+            )}
           </div>
         </div>
 
         {/* Notification Preferences */}
-        <div className="bg-white shadow rounded-lg p-6 mb-6">
+        <div className="bg-white rounded-xl border border-gray-200 p-6 mb-6">
           <div className="flex items-center mb-4">
             <BellIcon className="h-6 w-6 text-gray-400 mr-2" />
             <h2 className="text-lg font-medium text-gray-900">Notification Preferences</h2>
@@ -215,7 +215,7 @@ export default function SettingsPage() {
         </div>
 
         {/* Account Actions */}
-        <div className="bg-white shadow rounded-lg p-6">
+        <div className="bg-white rounded-xl border border-gray-200 p-6">
           <h2 className="text-lg font-medium text-gray-900 mb-4">Account Actions</h2>
           <div className="space-y-3">
             <button

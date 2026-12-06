@@ -50,7 +50,7 @@ export default function LoginPage() {
       <div className="max-w-md w-full space-y-8">
         <div>
           <h1 className="text-center text-3xl font-bold text-indigo-600 mb-2">CareerTrackr</h1>
-          <h2 className="text-center text-2xl font-bold text-gray-900">
+          <h2 className="text-center text-2xl font-semibold tracking-tight text-gray-900">
             Sign in to your account
           </h2>
           {/*

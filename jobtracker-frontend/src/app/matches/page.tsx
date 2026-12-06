@@ -14,7 +14,6 @@ import {
   ArrowPathIcon,
 } from '@heroicons/react/24/outline';
 import { useAuth } from '@/context/AuthContext';
-import { Navbar } from '@/components/layout/Navbar';
 import { apiClient } from '@/lib/api';
 import { JobMatch, MatchExplanation } from '@/lib/types';
 
@@ -43,18 +42,17 @@ export default function MatchesPage() {
     staleTime: 5 * 60 * 1000,
   });
 
-  if (!isAuthenticated) return <div>Loading...</div>;
+  if (!isAuthenticated) return <div className="flex justify-center py-24"><div className="spinner h-8 w-8" /></div>;
 
   const matches = matchesQuery.data ?? [];
   const semanticOff = matches.length > 0 && matches.every((m) => m.semanticScore == null);
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <Navbar />
-      <div className="max-w-5xl mx-auto py-6 px-4 sm:px-6 lg:px-8 space-y-6">
+      <div className="max-w-5xl mx-auto px-4 py-8 sm:px-6 lg:px-8 space-y-6">
         <div className="flex items-start justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Your matches</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-gray-900">Your matches</h1>
             <p className="mt-1 text-gray-600">
               Jobs ranked against your profile, by meaning and by the skills you share.
             </p>
@@ -73,9 +71,9 @@ export default function MatchesPage() {
         </div>
 
         {profileQuery.isLoading ? (
-          <div className="bg-white shadow rounded-lg p-6 animate-pulse h-32" />
+          <div className="bg-white rounded-xl border border-gray-200 p-6 animate-pulse h-32" />
         ) : !hasProfile ? (
-          <div className="bg-white shadow rounded-lg p-8 text-center">
+          <div className="bg-white rounded-xl border border-gray-200 p-8 text-center">
             <SparklesIcon className="h-10 w-10 mx-auto text-indigo-500" />
             <p className="mt-3 text-gray-900 font-medium">Matching needs your profile first</p>
             <p className="mt-1 text-sm text-gray-600">Upload your resume and AI builds it in about a minute.</p>
@@ -84,15 +82,15 @@ export default function MatchesPage() {
             </Link>
           </div>
         ) : matchesQuery.isLoading ? (
-          <div className="bg-white shadow rounded-lg p-6 text-sm text-gray-600" aria-live="polite">
+          <div className="bg-white rounded-xl border border-gray-200 p-6 text-sm text-gray-600" aria-live="polite">
             Finding your matches… The first time can take up to a minute while new jobs are analysed.
           </div>
         ) : matchesQuery.error ? (
-          <div className="bg-white shadow rounded-lg p-6 text-sm text-red-600">
+          <div className="bg-white rounded-xl border border-gray-200 p-6 text-sm text-red-600">
             Couldn&apos;t load matches: {errorMessage(matchesQuery.error)}
           </div>
         ) : matches.length === 0 ? (
-          <div className="bg-white shadow rounded-lg p-6 text-sm text-gray-600">
+          <div className="bg-white rounded-xl border border-gray-200 p-6 text-sm text-gray-600">
             No jobs to match yet. <Link href="/jobs" className="text-indigo-600">Search for jobs</Link> first.
           </div>
         ) : (
@@ -131,7 +129,7 @@ function MatchCard({ match }: { match: JobMatch }) {
   const color = score >= 70 ? 'bg-green-500' : score >= 45 ? 'bg-indigo-500' : 'bg-gray-400';
 
   return (
-    <li className="bg-white shadow rounded-lg p-5">
+    <li className="bg-white rounded-xl border border-gray-200 p-5">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <Link href={`/jobs/${match.jobId}`} className="text-lg font-medium text-gray-900 hover:text-indigo-700">

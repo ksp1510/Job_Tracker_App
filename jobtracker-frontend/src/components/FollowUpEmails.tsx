@@ -110,7 +110,7 @@ export function FollowUpEmails({
   const hint = PURPOSES.find((p) => p.value === purpose)?.hint;
 
   return (
-    <div id="follow-up" ref={panel} className="mt-8 bg-white shadow rounded-lg scroll-mt-20">
+    <div id="follow-up" ref={panel} className="mt-8 bg-white rounded-xl border border-gray-200 scroll-mt-20">
       <div className="px-4 py-5 sm:p-6">
         <div className="flex items-center gap-2">
           <EnvelopeIcon className="h-5 w-5 text-indigo-600" />

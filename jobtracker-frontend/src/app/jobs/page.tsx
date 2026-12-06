@@ -4,7 +4,6 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { Navbar } from '@/components/layout/Navbar';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api';
 import { JobListing, JobSearchParams, SavedJob } from '@/lib/types';
@@ -384,17 +383,16 @@ export default function JobSearchPage() {
   const isJobSaved = (id: string) => savedJobIds.has(id);
   const isJobApplied = (id: string) => appliedJobs.has(id);
 
-  if (!isAuthenticated) return <div>Loading...</div>;
+  if (!isAuthenticated) return <div className="flex justify-center py-24"><div className="spinner h-8 w-8" /></div>;
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <Navbar />
-      <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="px-4 py-6 sm:px-0">
+        <div className="pb-6">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">Job Search</h1>
+              <h1 className="text-2xl font-semibold tracking-tight text-gray-900">Job Search</h1>
               <p className="mt-1 text-gray-600">Find your next opportunity</p>
             </div>
             <Link
@@ -408,7 +406,7 @@ export default function JobSearchPage() {
         </div>
 
         {/* Search Filters */}
-        <div className="bg-white shadow rounded-lg mb-6">
+        <div className="bg-white rounded-xl border border-gray-200 mb-6">
           <div className="p-6">
             {/* Main Search Bar */}
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3 mb-4">
@@ -593,7 +591,7 @@ export default function JobSearchPage() {
             )}
 
             {/* Job Results */}
-            <div className="bg-white shadow rounded-lg">
+            <div className="bg-white rounded-xl border border-gray-200">
               <div className="px-4 py-5 sm:p-6">
                 {isLoading && (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -832,7 +830,7 @@ export default function JobSearchPage() {
 
             {/* Pagination */}
             {!isLoading && !error && jobs.length > 0 && totalPages > 1 && (
-              <div className="bg-white shadow rounded-lg mt-6 px-4 py-3 flex items-center justify-between sm:px-6">
+              <div className="bg-white rounded-xl border border-gray-200 mt-6 px-4 py-3 flex items-center justify-between sm:px-6">
                 <div className="flex-1 flex justify-between sm:hidden">
                   <button
                     onClick={() => handlePageChange(currentPage - 1)}
