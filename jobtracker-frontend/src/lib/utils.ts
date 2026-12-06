@@ -106,3 +106,11 @@ export function debounce<T extends (...args: any[]) => any>(
     timeoutId = setTimeout(() => func(...args), delay);
   };
 }
+/**
+ * The API stores appliedDate as an instant, but date inputs give "yyyy-MM-dd".
+ * Send midday UTC on that day, so the date reads the same in any timezone from UTC-11 to UTC+11.
+ */
+export function dateToInstant(date?: string): string | undefined {
+  if (!date) return undefined;
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T12:00:00Z` : date;
+}

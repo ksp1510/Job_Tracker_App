@@ -101,7 +101,7 @@ export default function JobDetailPage() {
           jobLink: job.applyUrl || undefined,
           status: 'APPLIED' as any,
           salary: job.salary || (job.salaryRange ? Number(job.salaryRange.replace(/[^0-9]/g, '')) : undefined),
-          appliedDate: new Date().toISOString().split('T')[0],
+          appliedDate: new Date().toISOString(),
           notes: `Applied via CareerTrackr on ${new Date().toLocaleDateString()}`,
           externalJobId: job.id,
         });
