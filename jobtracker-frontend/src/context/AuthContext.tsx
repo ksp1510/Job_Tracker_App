@@ -4,7 +4,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState, ReactNode, JSX } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import Cookies from 'js-cookie';
 import { apiClient } from '@/lib/api';
 import { useQuery } from '@tanstack/react-query';
@@ -24,6 +24,13 @@ interface AuthContextType {
   isAuthenticated: boolean;
 }
 
+/** Only the API saying the token is bad (401/403) ends the session; anything else may be temporary. */
+const isAuthRejection = (error: any): boolean => [401, 403].includes(error?.response?.status);
+
+/** Pages anyone can open. Every other page needs a signed-in user. */
+const isPublicPath = (path: string | null): boolean =>
+  !path || path === '/' || path.startsWith('/auth') || path.startsWith('/feedback');
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 
@@ -40,6 +47,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
+  const pathname = usePathname();
 
   const {
     isAuthenticated: auth0IsAuthenticated,
@@ -93,24 +101,29 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
     }
   }, [auth0IsAuthenticated, auth0User, auth0IsLoading, getAccessTokenSilently]);
 
-  // Fetch profile if there is a token but no user details
-  const { data: profile, isError } = useQuery({
+  // Fetch the full user (name, settings) whenever there is a token. The details decoded from the
+  // token below only stand in until this arrives: Auth0 access tokens carry no name.
+  const { data: profile, error: profileError } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: apiClient.getCurrentUser,
-    enabled: !!Cookies.get('token') && user === null && !auth0IsAuthenticated,
-    retry: false,
+    queryFn: () => apiClient.getCurrentUser(),
+    enabled: !!Cookies.get('token') && !auth0IsAuthenticated,
+    // A network error, timeout or restarting API is no reason to sign out: try again.
+    retry: (failureCount, error: any) => !isAuthRejection(error) && failureCount < 3,
+    retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 8000),
   });
 
   useEffect(() => {
     if (profile) setUser(profile);
   }, [profile]);
 
+  // Sign out only when the API rejects the token. On other errors keep the session: the user
+  // details decoded from the token below are enough to use the app.
   useEffect(() => {
-    if (isError) {
+    if (profileError && isAuthRejection(profileError)) {
       Cookies.remove('token');
       setUser(null);
     }
-  }, [isError]);
+  }, [profileError]);
   
   // On mount decode token to set minimal user info
   useEffect(() => {
@@ -124,7 +137,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
       if (token) {
         try {
           const payload: any = jwtDecode(token);
-          setUser({
+          if (typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now()) {
+            throw new Error('Token expired');
+          }
+          // Keep the full user if /users/me already answered.
+          setUser((current) => current ?? {
             userId: payload.sub || '',
             firstName: payload.firstName || '',
             lastName: payload.lastName || '',
@@ -235,6 +252,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
       router.push('/auth/login');
     }
   };
+
+  // Signed out on a page that needs sign-in: go to the sign-in page instead of waiting forever.
+  const authResolved = !isLoading && !auth0IsLoading;
+  const signedIn = !!user || auth0IsAuthenticated;
+  useEffect(() => {
+    if (authResolved && !signedIn && !Cookies.get('token') && !isPublicPath(pathname)) {
+      router.replace('/auth/login');
+    }
+  }, [authResolved, signedIn, pathname, router]);
 
   const value: AuthContextType = {
     user,
