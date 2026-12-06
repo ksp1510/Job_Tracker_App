@@ -10,7 +10,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientRequestException;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
+import reactor.util.retry.Retry;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -228,6 +230,10 @@ public class OpenAIService {
                     .bodyValue(body)
                     .retrieve()
                     .bodyToMono(String.class)
+                    // One retry when the connection fails before any response (e.g. reset by peer).
+                    .retryWhen(Retry.fixedDelay(1, Duration.ofMillis(300))
+                            .filter(WebClientRequestException.class::isInstance)
+                            .onRetryExhaustedThrow((spec, signal) -> signal.failure()))
                     .block(timeout);
         } catch (WebClientResponseException e) {
             throw new RuntimeException("OpenAI error " + e.getStatusCode().value() + ": " + e.getResponseBodyAsString(), e);

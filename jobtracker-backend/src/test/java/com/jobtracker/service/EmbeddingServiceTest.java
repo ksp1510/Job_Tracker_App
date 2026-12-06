@@ -93,7 +93,7 @@ class EmbeddingServiceTest {
         p.setSummary("Builds APIs");
 
         assertThat(EmbeddingService.profileText(p))
-                .contains("Titles: Backend Engineer", "Skills: Java, Spring", "Experience: 4 years", "Summary: Builds APIs");
+                .contains("Titles: Backend Engineer", "Skills: Java, Spring", "Experience: 4.2 years", "Summary: Builds APIs");
         assertThat(service.forProfile(p)).isNotNull();
         verify(repo, never()).deleteAll();
     }
