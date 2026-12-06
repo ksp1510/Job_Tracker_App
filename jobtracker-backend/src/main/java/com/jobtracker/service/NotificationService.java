@@ -1,5 +1,6 @@
 package com.jobtracker.service;
 
+import com.jobtracker.email.EmailService;
 import com.jobtracker.model.Application;
 import com.jobtracker.model.Notification;
 import com.jobtracker.model.NotificationPreference;
@@ -29,18 +30,18 @@ public class NotificationService {
     private final UserRepository userRepository;
     private final ApplicationRepository applicationRepository;
     private final NotificationPreferenceRepository notificationPreferenceRepository;
-    private final SesService sesService;
+    private final EmailService emailService;
 
     public NotificationService(NotificationRepository notificationRepository, 
                              UserRepository userRepository,
                              ApplicationRepository applicationRepository,
                              NotificationPreferenceRepository notificationPreferenceRepository,
-                             SesService sesService) {
+                             EmailService emailService) {
         this.notificationRepository = notificationRepository;
         this.userRepository = userRepository;
         this.applicationRepository = applicationRepository;
         this.notificationPreferenceRepository = notificationPreferenceRepository;
-        this.sesService = sesService;
+        this.emailService = emailService;
     }
 
     private static final Map<String,String> TZ_ABBR = Map.of(
@@ -264,7 +265,7 @@ public class NotificationService {
 
     /**
      * Process due notifications - CHECK STATUS BEFORE SENDING FOLLOW-UP
-     * ENHANCED: Send emails via AWS SES
+     * Sends emails through the configured EmailService (SMTP2GO by default)
      */
     @Scheduled(fixedRate = 60000)
     public void processDueNotifications() {
@@ -418,7 +419,7 @@ public class NotificationService {
             System.out.println("   To: " + user.getEmail());
             System.out.println("   Subject: " + subject);
             
-            sesService.sendHtmlEmail(user.getEmail(), subject, htmlBody);
+            emailService.sendHtmlEmail(user.getEmail(), subject, htmlBody);
             System.out.println("✅ Email sent successfully to " + user.getEmail());
         } catch (Exception e) {
             System.err.println("❌ Failed to send email to " + user.getEmail());

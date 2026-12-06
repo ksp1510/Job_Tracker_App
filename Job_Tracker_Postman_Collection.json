@@ -1227,17 +1227,11 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/test/send-test-email?toEmail=test@example.com",
+							"raw": "{{baseUrl}}/test/send-test-email",
 							"host": ["{{baseUrl}}"],
-							"path": ["test", "send-test-email"],
-							"query": [
-								{
-									"key": "toEmail",
-									"value": "test@example.com"
-								}
-							]
+							"path": ["test", "send-test-email"]
 						},
-						"description": "Send test email via AWS SES"
+						"description": "Send a test email to the signed-in user's own address (SMTP2GO by default)"
 					},
 					"response": []
 				},

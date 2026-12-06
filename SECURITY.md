@@ -173,8 +173,13 @@ GOOGLE_CLIENT_SECRET=your-google-client-secret
 # AWS
 AWS_REGION=us-east-1
 AWS_S3_BUCKET=your-s3-bucket-name
-AWS_SES_FROM_EMAIL=noreply@yourdomain.com
-AWS_SES_TEST_EMAIL=test@yourdomain.com
+
+# Email (see EMAIL_SETUP.md)
+EMAIL_PROVIDER=smtp2go
+EMAIL_FROM=noreply@yourdomain.com
+EMAIL_FROM_NAME=JobTracker
+SMTP2GO_USERNAME=your-smtp2go-smtp-username
+SMTP2GO_PASSWORD=your-smtp2go-smtp-password
 
 # External APIs
 SERPAPI_KEY=your-serpapi-key

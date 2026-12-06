@@ -760,7 +760,7 @@ For testing against production:
 - `POST /ai/interview-prep/{id}/bookmark` - Toggle bookmark
 
 #### Testing
-- `POST /test/send-test-email` - Send test email
+- `POST /test/send-test-email` - Send a test email to your own address (signed in)
 - `GET /test/api-keys-status` - Check API keys
 
 ---
