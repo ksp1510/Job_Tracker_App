@@ -138,7 +138,7 @@ export default function JobSearchPage() {
   /** Fetch saved jobs */
   const { data: savedJobs = [] } = useQuery<SavedJob[]>({
     queryKey: ['saved-jobs'],
-    queryFn: apiClient.getSavedJobs,
+    queryFn: () => apiClient.getSavedJobs(),
     enabled: isAuthenticated,
   });
 
@@ -165,7 +165,7 @@ export default function JobSearchPage() {
   /** Fetch applications */
   const { data: applications = [] } = useQuery({
     queryKey: ['applications'],
-    queryFn: apiClient.getApplications,
+    queryFn: () => apiClient.getApplications(),
     enabled: isAuthenticated,
   });
 
@@ -200,7 +200,7 @@ export default function JobSearchPage() {
   });
 
   const unsaveJobMutation = useMutation({
-    mutationFn: apiClient.unsaveJob,
+    mutationFn: (jobId: string) => apiClient.unsaveJob(jobId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['saved-jobs'] });
       toast.success('Job removed from saved');
