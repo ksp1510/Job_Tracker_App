@@ -21,6 +21,7 @@ public class CandidateProfile {
     private String parsedResumeId;     // ParsedResume._id (optional)
     private String parserVersion;      // "v2"
     private Instant generatedAt;
+    private Instant editedAt;          // set when the user corrects the profile
 
     // Core fields for matching/autofill
     private String fullName;

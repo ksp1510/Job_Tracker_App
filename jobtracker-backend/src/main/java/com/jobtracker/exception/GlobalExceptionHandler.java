@@ -66,6 +66,23 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(AiLimitExceededException.class)
+    public ResponseEntity<Map<String, Object>> handleAiLimit(AiLimitExceededException ex) {
+        return new ResponseEntity<>(
+            createErrorResponse(ex.getMessage(), HttpStatus.TOO_MANY_REQUESTS),
+            HttpStatus.TOO_MANY_REQUESTS
+        );
+    }
+
+    @ExceptionHandler(AiUnavailableException.class)
+    public ResponseEntity<Map<String, Object>> handleAiUnavailable(AiUnavailableException ex) {
+        logger.error("AI unavailable: {}", ex.getMessage(), ex.getCause());
+        return new ResponseEntity<>(
+            createErrorResponse(ex.getMessage(), HttpStatus.SERVICE_UNAVAILABLE),
+            HttpStatus.SERVICE_UNAVAILABLE
+        );
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, Object>> handleIllegalArgument(IllegalArgumentException ex) {
         logger.warn("Invalid input: {}", ex.getMessage());

@@ -14,6 +14,8 @@ import {
   ArrowRightOnRectangleIcon,
   UserCircleIcon,
   ChatBubbleLeftRightIcon,
+  SparklesIcon,
+  IdentificationIcon,
 } from '@heroicons/react/24/outline';
 import { useState, useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -25,6 +27,8 @@ const navigation = [
   { name: 'Job Search', href: '/jobs', icon: MagnifyingGlassIcon },
   { name: 'Applications', href: '/applications', icon: DocumentDuplicateIcon },
   { name: 'Saved Jobs', href: '/jobs/saved', icon: BookmarkIcon },
+  { name: 'Matches', href: '/matches', icon: SparklesIcon },
+  { name: 'Profile', href: '/profile', icon: IdentificationIcon },
   { name: 'Notifications', href: '/notifications', icon: BellIcon },
   { name: 'Feedback', href: '/feedback', icon: ChatBubbleLeftRightIcon },
 ];

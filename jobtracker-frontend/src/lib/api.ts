@@ -13,7 +13,12 @@ import {
   JobSearchParams,
   PaginatedResponse,
   User,
-  Feedback
+  Feedback,
+  CandidateProfile,
+  CandidateProfileUpdate,
+  JobMatch,
+  MatchExplanation,
+  ResumeParseResult,
 } from './types';
 
 class ApiClient {
@@ -322,6 +327,59 @@ class ApiClient {
 
   async getPresignedUrl(id: string): Promise<string> {
     const response = await this.client.get(`/files/presigned/${id}`);
+    return response.data;
+  }
+
+  // ===== AI: profile and matches =====
+  // AI calls take longer than the default 10 s timeout.
+
+  /** The latest profile, or null if the user hasn't built one yet. */
+  async getProfile(): Promise<CandidateProfile | null> {
+    try {
+      const response = await this.client.get('/candidates/profile/latest');
+      return response.data;
+    } catch (error: any) {
+      if (error.response?.status === 404) return null;
+      throw error;
+    }
+  }
+
+  /** Upload → AI reads the resume → profile. Reports each step through onStep. */
+  async buildProfileFromResume(file: File, onStep?: (step: 'upload' | 'parse' | 'profile') => void): Promise<CandidateProfile> {
+    onStep?.('upload');
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('type', 'Resume');
+    const uploaded = await this.client.post('/files/library/upload', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 60000,
+    });
+    const fileId: string = uploaded.data.id;
+
+    onStep?.('parse');
+    const parsed = await this.client.post<ResumeParseResult>(`/resumes/parse/v2/${fileId}`, null, { timeout: 180000 });
+    if (parsed.data.status !== 'SUCCESS') {
+      throw new Error(parsed.data.error || "We couldn't read that resume. Try a text-based PDF.");
+    }
+
+    onStep?.('profile');
+    const profile = await this.client.post(`/candidates/profile/from-resume/v2/${fileId}`, null, { timeout: 60000 });
+    return profile.data;
+  }
+
+  async updateProfile(data: CandidateProfileUpdate): Promise<CandidateProfile> {
+    const response = await this.client.put('/candidates/profile/latest', data);
+    return response.data;
+  }
+
+  /** The first call after new jobs arrive can take a while: their meaning is computed once, then cached. */
+  async getMatches(limit = 20): Promise<JobMatch[]> {
+    const response = await this.client.get('/matches/jobs', { params: { limit }, timeout: 180000 });
+    return response.data;
+  }
+
+  async explainMatch(jobId: string): Promise<MatchExplanation> {
+    const response = await this.client.post(`/matches/jobs/${jobId}/explanation`, null, { timeout: 120000 });
     return response.data;
   }
 

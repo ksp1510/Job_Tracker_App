@@ -10,7 +10,13 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientRequestException;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
+import reactor.util.retry.Retry;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -151,4 +157,94 @@ public class OpenAIService {
         return text.substring(start);
     }
 
+
+    // ==========================
+    // Embeddings and JSON chat (AI matching)
+    // ==========================
+
+    @Value("${openai.embedding-model:text-embedding-3-small}")
+    private String embeddingModel;
+
+    @Value("${openai.embedding-dimensions:512}")
+    private int embeddingDimensions;
+
+    public String embeddingModel() {
+        return embeddingModel + "@" + embeddingDimensions;
+    }
+
+    public boolean isConfigured() {
+        return apiKey != null && !apiKey.isBlank();
+    }
+
+    /** One embedding vector per input, in the same order. */
+    public List<double[]> embed(List<String> inputs) {
+        requireKey();
+        ObjectNode body = objectMapper.createObjectNode();
+        body.put("model", embeddingModel);
+        body.put("dimensions", embeddingDimensions);
+        ArrayNode input = body.putArray("input");
+        inputs.forEach(input::add);
+
+        JsonNode root = readTree(post("/v1/embeddings", body, Duration.ofSeconds(60)));
+        JsonNode data = root.path("data");
+        if (!data.isArray() || data.size() != inputs.size()) {
+            throw new RuntimeException("OpenAI embeddings response has " + data.size() + " vectors for " + inputs.size() + " inputs");
+        }
+        double[][] out = new double[inputs.size()][];
+        for (JsonNode item : data) {
+            JsonNode vec = item.path("embedding");
+            double[] v = new double[vec.size()];
+            for (int i = 0; i < v.length; i++) v[i] = vec.get(i).asDouble();
+            out[item.path("index").asInt()] = v;
+        }
+        return new ArrayList<>(List.of(out));
+    }
+
+    /** A chat completion that must answer with one JSON object; returns it as a JSON string. */
+    public String chatJson(String systemPrompt, String userContent) {
+        requireKey();
+        ObjectNode body = objectMapper.createObjectNode();
+        body.put("model", model);
+        body.set("response_format", objectMapper.createObjectNode().put("type", "json_object"));
+        ArrayNode messages = body.putArray("messages");
+        messages.addObject().put("role", "system").put("content", systemPrompt);
+        messages.addObject().put("role", "user").put("content", userContent);
+        return extractAssistantMessage(post("/v1/chat/completions", body, Duration.ofSeconds(90)));
+    }
+
+    private void requireKey() {
+        if (!isConfigured()) {
+            throw new IllegalStateException("Missing OpenAI API key (openai.api.key / OPENAI_API_KEY).");
+        }
+    }
+
+    private String post(String path, ObjectNode body, Duration timeout) {
+        WebClient client = webClientBuilder.clone()
+                .baseUrl(baseUrl)
+                .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + apiKey)
+                .build();
+        try {
+            return client.post()
+                    .uri(path)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .bodyValue(body)
+                    .retrieve()
+                    .bodyToMono(String.class)
+                    // One retry when the connection fails before any response (e.g. reset by peer).
+                    .retryWhen(Retry.fixedDelay(1, Duration.ofMillis(300))
+                            .filter(WebClientRequestException.class::isInstance)
+                            .onRetryExhaustedThrow((spec, signal) -> signal.failure()))
+                    .block(timeout);
+        } catch (WebClientResponseException e) {
+            throw new RuntimeException("OpenAI error " + e.getStatusCode().value() + ": " + e.getResponseBodyAsString(), e);
+        }
+    }
+
+    private JsonNode readTree(String json) {
+        try {
+            return objectMapper.readTree(json);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to parse OpenAI response: " + e.getMessage(), e);
+        }
+    }
 }
