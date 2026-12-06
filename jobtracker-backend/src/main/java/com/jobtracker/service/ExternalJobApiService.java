@@ -4,9 +4,12 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jobtracker.model.JobListing;
 import com.jobtracker.repository.JobListingRepository;
+import com.jobtracker.service.jobsources.JobSource;
+import com.jobtracker.service.jobsources.JobText;
 
 import jakarta.annotation.PostConstruct;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -16,6 +19,8 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -26,17 +31,26 @@ public class ExternalJobApiService {
     private final WebClient webClient;
     private final JobListingRepository jobListingRepository;
     private final ObjectMapper objectMapper;
+    private final List<JobSource> sources;
 
     @Value("${jobs.rapidapiKey:}")
     private String rapidApiKey;
 
-    public ExternalJobApiService(WebClient.Builder webClientBuilder, 
+    public ExternalJobApiService(WebClient.Builder webClientBuilder,
                                JobListingRepository jobListingRepository) {
+        this(webClientBuilder, jobListingRepository, List.of());
+    }
+
+    @Autowired
+    public ExternalJobApiService(WebClient.Builder webClientBuilder,
+                               JobListingRepository jobListingRepository,
+                               List<JobSource> sources) {
         this.webClient = webClientBuilder
                 .codecs(configurer -> configurer.defaultCodecs().maxInMemorySize(1024 * 1024 * 10))
                 .build();
         this.jobListingRepository = jobListingRepository;
         this.objectMapper = new ObjectMapper();
+        this.sources = sources;
     }
 
     @PostConstruct
@@ -124,10 +138,56 @@ public class ExternalJobApiService {
         Double minSalary, Double maxSalary, List<String> skills) {
         System.out.println("🔍 Starting job fetch from all sources: " + query + " in " + location);
         
-        return CompletableFuture.allOf(
-                fetchFromJSearchAPI(query, location, jobType, minSalary, maxSalary, skills)
-                //fetchFromSerpAPI(query, location, jobType, minSalary, maxSalary, skills)
-        );
+        List<CompletableFuture<Void>> all = new ArrayList<>();
+        all.add(fetchFromJSearchAPI(query, location, jobType, minSalary, maxSalary, skills));
+        JobSource.Query q = new JobSource.Query(query, location, jobType);
+        for (JobSource source : sources) {
+            if (!source.enabled()) continue;
+            all.add(CompletableFuture.runAsync(() -> {
+                List<JobListing> jobs = source.fetch(q);
+                int saved = saveListings(jobs);
+                System.out.println("✅ Saved " + saved + " jobs from " + source.id());
+            }));
+        }
+        return CompletableFuture.allOf(all.toArray(CompletableFuture[]::new));
+    }
+
+    /**
+     * Saves listings, updating ones we already have (same externalId) instead of adding copies.
+     * Older duplicate copies, from before this was done, are switched off. Returns the number saved.
+     */
+    int saveListings(List<JobListing> jobs) {
+        if (jobs == null || jobs.isEmpty()) return 0;
+        Map<String, JobListing> incoming = new LinkedHashMap<>();
+        for (JobListing j : jobs) {
+            if (j.getExternalId() != null && !j.getExternalId().isBlank()) incoming.putIfAbsent(j.getExternalId(), j);
+        }
+        if (incoming.isEmpty()) return 0;
+        Map<String, JobListing> existing = new HashMap<>();
+        List<JobListing> duplicates = new ArrayList<>();
+        for (JobListing old : jobListingRepository.findByExternalIdIn(incoming.keySet())) {
+            JobListing kept = existing.putIfAbsent(old.getExternalId(), old);
+            if (kept != null) {
+                // Keep the newest copy's id; switch the other off.
+                boolean oldIsNewer = old.getFetchedAt() != null && (kept.getFetchedAt() == null || old.getFetchedAt().isAfter(kept.getFetchedAt()));
+                JobListing off = oldIsNewer ? kept : old;
+                if (oldIsNewer) existing.put(old.getExternalId(), old);
+                if (off.isActive()) { off.setActive(false); duplicates.add(off); }
+            }
+        }
+        Instant now = Instant.now();
+        for (JobListing j : incoming.values()) {
+            JobListing old = existing.get(j.getExternalId());
+            if (old != null) {
+                j.setId(old.getId());
+                j.setLatitude(old.getLatitude());
+                j.setLongitude(old.getLongitude());
+            }
+            j.setFetchedAt(now);
+        }
+        if (!duplicates.isEmpty()) jobListingRepository.saveAll(duplicates);
+        jobListingRepository.saveAll(incoming.values());
+        return incoming.size();
     }
 
     /**
@@ -192,7 +252,7 @@ public class ExternalJobApiService {
                 if (responseBody != null) {
                     List<JobListing> jobs = parseJSearchResponse(responseBody);
                     if (!jobs.isEmpty()) {
-                        jobListingRepository.saveAll(jobs);
+                        saveListings(jobs);
                         System.out.println("✅ Saved " + jobs.size() + " jobs from JSearch");
                     } else {
                         System.out.println("❌ No jobs found from JSearch");
@@ -295,6 +355,15 @@ public class ExternalJobApiService {
                     job.setJobType(jobNode.path("job_employment_type").asText(""));
                     job.setApplyUrl(jobNode.path("job_apply_link").asText(""));
                     job.setSource("JSEARCH");
+                    // The board JSearch found it on ("LinkedIn", "Indeed", a company site…).
+                    String publisher = jobNode.path("job_publisher").asText("").strip();
+                    job.setVia(publisher.isEmpty() ? "JSearch" : publisher);
+                    job.setSourceUrl(job.getApplyUrl());
+                    if (jobNode.path("job_is_remote").asBoolean(false)) {
+                        job.setRemote(true);
+                        String country = JobText.countryName(jobNode.path("job_country").asText(""));
+                        job.setRemoteCountries(country == null ? List.of() : List.of(country));
+                    }
                     
                     // FIXED: Convert to Double instead of String
                     if (jobNode.has("job_min_salary") && !jobNode.get("job_min_salary").isNull()) {

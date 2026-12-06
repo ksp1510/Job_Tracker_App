@@ -34,6 +34,8 @@ import java.util.Map;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -110,7 +112,7 @@ public class JobSearchService {
             }
 
             Pageable pageable = PageRequest.of(0, Integer.MAX_VALUE, Sort.by(Sort.Direction.DESC, "postedDate"));
-            Page<JobListing> results = performSearch(query, location, pageable);
+            Page<JobListing> results = withRemoteJobs(performSearch(query, location, pageable), query, location, pageable);
             
             System.out.println("📊 Search returned " + results.getTotalElements() + " jobs");
             
@@ -272,6 +274,45 @@ public class JobSearchService {
 
         searchCache.clear();
         System.out.println("🗑️ Cleared search cache due to job cleanup");
+    }
+
+    private static final int MAX_REMOTE_RESULTS = 500;
+
+    /**
+     * Adds remote jobs open to the searched location's country (or to anyone) to a location
+     * search, drops expired listings, and shows a job found on several boards once, newest first.
+     */
+    Page<JobListing> withRemoteJobs(Page<JobListing> base, String query, String location, Pageable pageable) {
+        Map<String, JobListing> byId = new LinkedHashMap<>();
+        base.getContent().forEach(j -> byId.putIfAbsent(j.getId() != null ? j.getId() : j.getExternalId(), j));
+        if (location != null && !location.isBlank()) {
+            String country = com.jobtracker.service.jobsources.JobText.countryOf(location);
+            Pageable recent = PageRequest.of(0, MAX_REMOTE_RESULTS, Sort.by(Sort.Direction.DESC, "postedDate"));
+            List<JobListing> remote = query != null && !query.isBlank()
+                    ? jobListingRepository.findByIsActiveTrueAndRemoteTrueAndTitleRegex(titlePattern(query), recent)
+                    : jobListingRepository.findByIsActiveTrueAndRemoteTrue(recent);
+            for (JobListing j : remote) {
+                if (com.jobtracker.service.jobsources.JobText.remoteFits(j.getRemoteCountries(), country)) {
+                    byId.putIfAbsent(j.getId() != null ? j.getId() : j.getExternalId(), j);
+                }
+            }
+        }
+        Instant now = Instant.now();
+        List<JobListing> all = new ArrayList<>(byId.values());
+        all.removeIf(j -> j.getExpiresAt() != null && j.getExpiresAt().isBefore(now));
+        all.sort(Comparator.comparing(JobListing::getPostedDate, Comparator.nullsLast(Comparator.reverseOrder())));
+        Map<String, JobListing> unique = new LinkedHashMap<>();
+        for (JobListing j : all) {
+            unique.putIfAbsent(com.jobtracker.service.jobsources.JobText.sameJobKey(j.getCompany(), j.getTitle()), j);
+        }
+        List<JobListing> list = new ArrayList<>(unique.values());
+        return new PageImpl<>(list, pageable, list.size());
+    }
+
+    /** All the query's words, in order, anywhere in the title, ignoring case. */
+    private static String titlePattern(String query) {
+        return "(?i).*" + String.join(".*", Arrays.stream(query.trim().split("\\s+"))
+                .map(Pattern::quote).toArray(String[]::new)) + ".*";
     }
 
     // Private helper methods

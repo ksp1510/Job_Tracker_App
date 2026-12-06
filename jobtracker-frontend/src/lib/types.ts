@@ -60,7 +60,12 @@ export interface JobListing {
     salaryRange?: string;
     skills?: string[];
     applyUrl?: string;
-    source: string;
+    source: string;              // where we got it: JSEARCH, HIMALAYAS, WEWORKREMOTELY
+    via?: string;                // the board it was posted on: "LinkedIn", "Himalayas"…
+    sourceUrl?: string;          // the listing on that board
+    remote?: boolean;
+    remoteCountries?: string[];  // remote jobs: where candidates may be; empty means anywhere
+    expiresAt?: string;
     postedDate: string;
     active: boolean;
     saved?: boolean;

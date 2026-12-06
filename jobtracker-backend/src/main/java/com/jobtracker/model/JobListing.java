@@ -35,7 +35,12 @@ public class JobListing {
     private String salaryRange;
     private List<String> skills;
     private String applyUrl;
-    private String source; // LINKEDIN, INDEED, GLASSDOOR, etc.
+    private String source;      // where we got it: JSEARCH, HIMALAYAS, WEWORKREMOTELY
+    private String via;         // the board it was posted on, as shown to users: "LinkedIn", "Himalayas"…
+    private String sourceUrl;   // the listing on that board (shown as the "via" link)
+    // Remote jobs: the countries candidates may be in; empty means anywhere.
+    private List<String> remoteCountries;
+    private Instant expiresAt;  // when the board says the listing closes, if it says
     
     @Indexed
     private Instant postedDate;

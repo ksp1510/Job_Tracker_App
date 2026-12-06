@@ -707,7 +707,7 @@ For testing against production:
 - `DELETE /users/delete-account` - Delete account
 
 #### Job Search
-- `GET /jobs/search` - Search jobs with filters
+- `GET /jobs/search` - Search jobs with filters (see [Job sources](#job-sources))
 - `GET /jobs/cache/status` - Check cache status
 - `GET /jobs/cache` - Get cached results
 - `DELETE /jobs/cache` - Clear cache
@@ -1063,6 +1063,25 @@ Questions body (optional): `{"focus": "45-minute technical round with the team l
 Answers body: `{"questionId": "q3", "answer": "…"}`, 20–4000 characters; the question must be in the newest set (400 otherwise).
 
 Question sets and feedback share `AI_INTERVIEW_DAILY_LIMIT` (default 40) per user per 24 hours (429 after that). Deleting an application deletes its prep and answers.
+
+## Job sources
+
+A search with a query fetches from every enabled source at once, then searches the stored listings:
+
+| Source | What it adds | Settings |
+| --- | --- | --- |
+| JSearch (RapidAPI) | Jobs from Google Jobs, which covers LinkedIn, Indeed, Glassdoor, ZipRecruiter and company sites. Each job's board is in `via` | `RAPIDAPI_KEY` |
+| Himalayas | Remote jobs from https://himalayas.app/api, filtered by the searched country. No key needed | `JOBS_HIMALAYAS_ENABLED` (default `true`), `JOBS_HIMALAYAS_PAGES` (20 jobs a page, default 2) |
+| We Work Remotely | Remote jobs from its RSS feeds (programming, DevOps and all jobs), read at most hourly | `JOBS_WWR_ENABLED` (default `true`) |
+
+Each listing has `source` (where we got it), `via` (the board it was posted on, e.g. `LinkedIn`, `Himalayas`) and `sourceUrl` (the listing on that board). Remote listings have `remote: true` and `remoteCountries` (empty means anywhere).
+
+- A search with a location also returns remote jobs open to that location's country, or to anyone.
+- The same job found on several boards (same company and title) is shown once.
+- Saving a listing we already have updates it instead of adding a copy.
+- Once a day (`JOBS_CLEANUP_CRON`, default 03:30), listings past their closing date, or not fetched for 30 days, are switched off.
+
+Himalayas' terms: the Apply button uses its link unchanged, the job shows a visible link back to Himalayas ("via Himalayas"), its jobs are shown only in this app, and expired ones are removed.
 
 ## AI: follow-up emails
 
