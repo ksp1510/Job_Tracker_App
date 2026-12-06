@@ -190,9 +190,15 @@ public class AuthController {
     }
 
     /**
-     * Get client IP address, considering proxy headers
+     * Get client IP address, considering proxy headers. Behind Cloudflare, CF-Connecting-IP
+     * holds the visitor's address and can't be set by the visitor; the first X-Forwarded-For
+     * entry can, which would let anyone dodge the sign-in rate limit.
      */
     private String getClientIP(HttpServletRequest request) {
+        String cfIp = request.getHeader("CF-Connecting-IP");
+        if (cfIp != null && !cfIp.isBlank()) {
+            return cfIp.trim();
+        }
         String xfHeader = request.getHeader("X-Forwarded-For");
         if (xfHeader == null) {
             return request.getRemoteAddr();

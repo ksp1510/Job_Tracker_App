@@ -60,3 +60,8 @@ ai-microservices/
 .env.test
 .env.production
 *.env
+
+# Pi deployment secrets
+deploy/pi/.env
+deploy/pi/atlas-sync.env
+deploy/pi/.atlas-last-ip
