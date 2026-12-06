@@ -81,4 +81,52 @@ class JobMatchingServiceTest {
         assertThat(results.get(0).getSemanticScore()).isNull();
         assertThat(results.get(0).getScore()).isBetween(0.0, 1.0);
     }
+
+    @Test
+    void jobsWithoutASkillsListGetSkillsFromTheirDescription() {
+        CandidateProfile p = new CandidateProfile();
+        p.setTitles(List.of("Full Stack Developer"));
+        p.setSkills(List.of("Java", "Spring Boot", "AWS (Lambda, S3)", "PostgreSQL"));
+        JobListing job = new JobListing();
+        job.setTitle("Java Full Stack Developer");
+        job.setDescription("You'll build Spring Boot services on AWS with Postgres and React. Kubernetes is a plus.");
+
+        JobMatchResult r = service.score(p, JobMatchingService.candidateSkills(p), job);
+
+        assertThat(r.getMatchedSkills()).containsExactlyInAnyOrder("Java", "Spring Boot", "Spring", "AWS", "PostgreSQL", "SQL");
+        assertThat(r.getMissingSkills()).containsExactly("React", "Kubernetes");
+        // (6 + 1) / (8 + 2) skill coverage and 3/4 title similarity
+        assertThat(r.getKeywordScore()).isEqualTo(0.7 * 0.7 + 0.3 * 0.75, org.assertj.core.data.Offset.offset(0.001));
+    }
+
+    @Test
+    void aJobsOwnSkillsListIsUsedAsIs() {
+        CandidateProfile p = new CandidateProfile();
+        p.setSkills(List.of("Java", "Underwater basket weaving"));
+        JobListing job = new JobListing();
+        job.setTitle("Engineer");
+        job.setDescription("Python and Go are mentioned here but the list below is what counts.");
+        job.setSkills(List.of("java", "Underwater Basket Weaving", "Haskell"));
+
+        JobMatchResult r = service.score(p, JobMatchingService.candidateSkills(p), job);
+
+        assertThat(r.getMatchedSkills()).containsExactly("Java", "Underwater Basket Weaving");
+        assertThat(r.getMissingSkills()).containsExactly("Haskell");
+    }
+
+    @Test
+    void jobsWithNoKnownSkillsFallBackToWordOverlap() {
+        CandidateProfile p = new CandidateProfile();
+        p.setSkills(List.of("Java"));
+        p.setTitles(List.of("Registered Nurse"));
+        JobListing job = new JobListing();
+        job.setTitle("Registered Nurse, Emergency");
+        job.setDescription("Patient care in a busy emergency department.");
+
+        JobMatchResult r = service.score(p, JobMatchingService.candidateSkills(p), job);
+
+        assertThat(r.getMatchedSkills()).isEmpty();
+        assertThat(r.getMissingSkills()).isEmpty();
+        assertThat(r.getKeywordScore()).isBetween(0.01, 1.0);
+    }
 }

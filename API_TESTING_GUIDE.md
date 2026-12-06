@@ -1030,7 +1030,7 @@ All require sign-in.
 | `POST /candidates/profile/from-resume/v2/{fileId}` | Builds the profile from that reading |
 | `GET /candidates/profile/latest` | The current profile (404 if none yet) |
 | `PUT /candidates/profile/latest` | Corrects it: any of `titles`, `skills`, `technologies` (lists), `summary`, `totalExperienceMonths`, `city`, `region`, `country` |
-| `GET /matches/jobs?limit=20` | Jobs ranked against the profile (`limit` 1–50). `score` combines meaning similarity (`semanticScore`, from OpenAI embeddings; `null` if unavailable) and keyword overlap (`keywordScore`) |
+| `GET /matches/jobs?limit=20` | Jobs ranked against the profile (`limit` 1–50). `score` combines meaning similarity (`semanticScore`, from OpenAI embeddings; `null` if unavailable) and `keywordScore`: the share of the job's skills the profile has, plus title similarity. A job's skills are its own list, or else the known skills found in its title and description; they're returned as `matchedSkills` and `missingSkills`. Jobs naming no known skills fall back to word overlap |
 | `POST /matches/jobs/{jobId}/explanation` | AI explanation of the fit: `fitSummary`, `strengths`, `gaps`, `suggestions`. Cached per profile version; at most `AI_EXPLANATIONS_DAILY_LIMIT` (default 30) new ones per user per 24 hours (429 after that) |
 
 Embeddings are cached in the `embeddings` collection and only recomputed when a job's or profile's text changes. Settings: `OPENAI_EMBEDDING_MODEL` (default `text-embedding-3-small`), `OPENAI_EMBEDDING_DIMENSIONS` (default `512`).

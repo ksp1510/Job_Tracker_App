@@ -31,7 +31,12 @@ public class JobMatchingService {
     static final double COSINE_FLOOR = 0.35;
     static final double COSINE_CEILING = 0.80;
     // Keyword F1 scores rarely exceed ~0.5 even for strong matches; map 0..0.5 onto 0..1.
+    // Only used for jobs where no known skills were found.
     static final double KEYWORD_CEILING = 0.5;
+    // With skills: keyword score = SKILL_WEIGHT * skill coverage + (1 - SKILL_WEIGHT) * title similarity.
+    static final double SKILL_WEIGHT = 0.7;
+    private static final int MAX_MATCHED_SHOWN = 15;
+    private static final int MAX_MISSING_SHOWN = 10;
 
     private static final Set<String> STOPWORDS = Set.of(
         "a","an","and","or","the","to","of","in","on","for","with","as","at","by","from",
@@ -88,10 +93,11 @@ public class JobMatchingService {
 
         final double[] pv = profileVector;
         final Map<String, double[]> jv = jobVectors;
+        final Set<String> candidateSkills = candidateSkills(profile);
         return candidates.stream()
                 .map(j -> {
-                    JobMatchResult r = score(profile, j);
-                    double keyword = Math.min(1.0, r.getKeywordScore() / KEYWORD_CEILING);
+                    JobMatchResult r = score(profile, candidateSkills, j);
+                    double keyword = r.getKeywordScore();
                     double[] v = pv == null ? null : jv.get(j.getId());
                     if (v != null) {
                         double cos = EmbeddingService.cosine(pv, v);
@@ -113,10 +119,71 @@ public class JobMatchingService {
     }
 
 
-    private JobMatchResult score(CandidateProfile p, JobListing j) {
+    /** The candidate's known skills (lower case), from the profile's skills, technologies, titles and summary. */
+    static Set<String> candidateSkills(CandidateProfile p) {
+        List<String> texts = new ArrayList<>();
+        if (p.getSkills() != null) texts.addAll(p.getSkills());
+        if (p.getTechnologies() != null) texts.addAll(p.getTechnologies());
+        if (p.getTitles() != null) texts.addAll(p.getTitles());
+        texts.add(p.getSummary());
+        Set<String> out = new HashSet<>();
+        SkillCatalog.find(texts).forEach(s -> out.add(s.toLowerCase(Locale.ROOT)));
+        // Keep the profile's own entries too, for job skill lists with skills the catalogue doesn't know.
+        for (String s : texts.subList(0, texts.size() - 1)) {
+            if (s != null && !s.isBlank()) out.add(s.strip().toLowerCase(Locale.ROOT));
+        }
+        return out;
+    }
+
+    // Skills found in job text, by job id and text: descriptions don't change, and every
+    // matches request scores the same few hundred jobs. Bounded, least recently used out first.
+    private static final int SKILL_CACHE_SIZE = 5000;
+    private static final Map<String, Set<String>> SKILL_CACHE = Collections.synchronizedMap(
+            new LinkedHashMap<>(256, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, Set<String>> eldest) {
+                    return size() > SKILL_CACHE_SIZE;
+                }
+            });
+
+    /** The job's skills: its own list when it has one, otherwise the known skills in its title and description. */
+    static Set<String> jobSkills(JobListing j) {
+        if (j.getId() == null) return findJobSkills(j);
+        String key = j.getId() + ":" + Objects.hashCode(j.getTitle()) + ":" + Objects.hashCode(j.getDescription())
+                + ":" + Objects.hashCode(j.getSkills());
+        return SKILL_CACHE.computeIfAbsent(key, k -> Collections.unmodifiableSet(findJobSkills(j)));
+    }
+
+    private static Set<String> findJobSkills(JobListing j) {
+        Set<String> out = new LinkedHashSet<>();
+        if (j.getSkills() != null && j.getSkills().stream().anyMatch(s -> s != null && !s.isBlank())) {
+            for (String s : j.getSkills()) {
+                if (s == null || s.isBlank()) continue;
+                Set<String> known = SkillCatalog.find(s);
+                if (known.isEmpty()) out.add(s.strip()); else out.addAll(known);
+            }
+            return out;
+        }
+        out.addAll(SkillCatalog.find(j.getTitle()));
+        out.addAll(SkillCatalog.find(j.getDescription()));
+        return out;
+    }
+
+    JobMatchResult score(CandidateProfile p, Set<String> candidateSkills, JobListing j) {
+        // Skills, by name, in the order the job mentions them.
+        Set<String> skills = jobSkills(j);
+        List<String> matchedSkills = skills.stream()
+                .filter(s -> candidateSkills.contains(s.toLowerCase(Locale.ROOT))).toList();
+        List<String> missingSkills = skills.stream()
+                .filter(s -> !candidateSkills.contains(s.toLowerCase(Locale.ROOT))).toList();
+
         // Candidate terms
         Set<String> candidate = new HashSet<>();
         candidate.addAll(toSet(p.getSkills(), p.getTechnologies(), p.getTitles()));
+        // Words of multi-word entries too: "Registered Nurse" should meet "nurse" in a job title.
+        for (List<String> list : Arrays.asList(p.getSkills(), p.getTechnologies(), p.getTitles())) {
+            if (list != null) list.forEach(x -> addTokens(candidate, x));
+        }
         addTokens(candidate, p.getSummary());
 
         // Job primary terms (high signal)
@@ -126,7 +193,6 @@ public class JobMatchingService {
         addTokens(jobPrimary, j.getLocation());
         addTokens(jobPrimary, j.getJobType());
         addTokens(jobPrimary, j.getExperienceLevel());
-        if (j.getSkills() != null) j.getSkills().forEach(s -> addTokens(jobPrimary, s));
 
         // Job full terms (includes description)
         Set<String> jobAll = new HashSet<>(jobPrimary);
@@ -136,28 +202,17 @@ public class JobMatchingService {
         Set<String> matched = new HashSet<>(candidate);
         matched.retainAll(jobAll);
 
-        // Skill-specific match (only if job.skills exists)
-        List<String> jobSkills = j.getSkills() == null ? List.of() : j.getSkills();
-        Set<String> jobSkillsSet = jobSkills.stream()
-                .map(this::norm)
-                .filter(s -> !s.isBlank())
-                .collect(Collectors.toSet());
-
-        List<String> matchedSkills = jobSkillsSet.stream().filter(candidate::contains).sorted().toList();
-        List<String> missingSkills = jobSkillsSet.stream().filter(s -> !candidate.contains(s)).sorted().toList();
-
-        // F1(primary)
-        double f1Primary = f1(candidate, jobPrimary);
-
-        // F1(all)
-        double f1All = f1(candidate, jobAll);
-
-        // Small bump from explicit skills list if present
-        double skillOverlap = jobSkillsSet.isEmpty() ? 0.0
-                : ((double) matchedSkills.size() / (double) jobSkillsSet.size());
-
-        // Weighted score: prioritize title/skills matching
-        double score = 0.65 * f1Primary + 0.25 * f1All + 0.10 * skillOverlap;
+        double keyword;
+        if (!skills.isEmpty()) {
+            // Share of the job's skills the candidate has, pulled towards one half when the job
+            // names only a few (one matching skill out of one isn't a perfect match).
+            double coverage = (matchedSkills.size() + 1.0) / (skills.size() + 2.0);
+            double title = titleSimilarity(p.getTitles(), j.getTitle());
+            keyword = SKILL_WEIGHT * coverage + (1 - SKILL_WEIGHT) * title;
+        } else {
+            // No known skills: fall back to word overlap, weighted towards the title.
+            keyword = Math.min(1.0, (0.65 * f1(candidate, jobPrimary) + 0.25 * f1(candidate, jobAll)) / KEYWORD_CEILING);
+        }
 
         return new JobMatchResult(
                 j.getId(),
@@ -165,11 +220,11 @@ public class JobMatchingService {
                 j.getCompany(),
                 j.getLocation(),
                 j.isRemote(),
-                round3(score),
-                matchedSkills,
-                missingSkills,
+                round3(keyword),
+                matchedSkills.stream().limit(MAX_MATCHED_SHOWN).toList(),
+                missingSkills.stream().limit(MAX_MISSING_SHOWN).toList(),
                 matched.stream().sorted().limit(30).toList(),
-                round3(score),
+                round3(keyword),
                 null,
                 j.getApplyUrl(),
                 j.getSalaryRange(),
