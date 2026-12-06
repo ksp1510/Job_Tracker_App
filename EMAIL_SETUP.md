@@ -40,6 +40,10 @@ curl -X POST http://localhost:8080/test/send-test-email -H "Authorization: Beare
   - "sender not verified": `EMAIL_FROM` isn't a verified sender or on a verified domain.
   - A connection timeout: the host blocks the port; try `SMTP2GO_PORT=2525` or `8025`.
 
+## When sending fails
+
+A reminder whose email fails is retried after 1, 5, 15 and 60 minutes. After 5 failed attempts the app stops trying, logs the error, and keeps the reminder in the app. The last error is stored on the notification (`lastEmailError`). This stops a lasting problem, such as a wrong password, from using up SMTP2GO's monthly quota.
+
 ## Using AWS SES instead
 
 Set `EMAIL_PROVIDER=ses`, `EMAIL_FROM` (a verified SES identity), `AWS_REGION`, and AWS credentials with `ses:SendEmail`. `AWS_SES_FROM_EMAIL` is still read if `EMAIL_FROM` isn't set.

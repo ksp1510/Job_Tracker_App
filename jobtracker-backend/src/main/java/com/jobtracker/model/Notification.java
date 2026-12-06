@@ -25,6 +25,12 @@ public class Notification {
     private Instant notifyAt;  // when to trigger
     private boolean sent = false;    // mark after delivery
 
+    // Email retries: failed sends are retried with growing gaps, then given up
+    // (see NotificationService.MAX_EMAIL_ATTEMPTS).
+    private int emailAttempts = 0;
+    private Instant nextEmailAttemptAt;
+    private String lastEmailError;
+
     private Instant createdAt;
 
     @Indexed
