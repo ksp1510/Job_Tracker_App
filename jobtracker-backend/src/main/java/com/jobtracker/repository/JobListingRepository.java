@@ -13,6 +13,10 @@ import java.util.List;
 public interface JobListingRepository extends MongoRepository<JobListing, String> {
     
     List<JobListing> findByIsActiveTrue(Pageable pageable);
+    List<JobListing> findByExternalIdIn(java.util.Collection<String> externalIds);
+    List<JobListing> findByIsActiveTrueAndExpiresAtBefore(Instant now);
+    List<JobListing> findByIsActiveTrueAndRemoteTrueAndTitleRegex(String titlePattern, Pageable pageable);
+    List<JobListing> findByIsActiveTrueAndRemoteTrue(Pageable pageable);
     Page<JobListing> findByIsActiveTrueAndTitleContainingIgnoreCase(String title, Pageable pageable);
     List<JobListing> findByIsActiveTrueOrderByPostedDateDesc(Pageable pageable);
     Page<JobListing> findByIsActiveTrueAndLocationContainingIgnoreCase(String location, Pageable pageable);

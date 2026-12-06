@@ -98,6 +98,13 @@ auth0:
 jobs:
   rapidapiKey: ${RAPIDAPI_KEY}
   seedEnabled: ${JOB_SEED_ENABLED}
+  cleanup-cron: ${JOBS_CLEANUP_CRON:0 30 3 * * *}   # daily: switch off expired and 30-day-old listings
+  sources:
+    himalayas:                     # https://himalayas.app/api — free, no key; remote jobs
+      enabled: ${JOBS_HIMALAYAS_ENABLED:true}
+      pages: ${JOBS_HIMALAYAS_PAGES:2}         # 20 jobs a page, 1-5
+    wwr:                           # We Work Remotely RSS feeds, read at most hourly; remote jobs
+      enabled: ${JOBS_WWR_ENABLED:true}
 
 server:
   port: 8080

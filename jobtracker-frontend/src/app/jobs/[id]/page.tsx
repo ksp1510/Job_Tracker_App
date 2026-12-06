@@ -398,8 +398,14 @@ export default function JobDetailPage() {
           <h2 className="text-2xl font-bold text-gray-900 mb-4">Additional Information</h2>
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <dt className="text-sm font-medium text-gray-500">Source</dt>
-              <dd className="mt-1 text-sm text-gray-900">{job.source}</dd>
+              <dt className="text-sm font-medium text-gray-500">Found on</dt>
+              <dd className="mt-1 text-sm text-gray-900">
+                {job.sourceUrl && /^https:\/\//i.test(job.sourceUrl) ? (
+                  <a href={job.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:text-indigo-800">
+                    {job.via || job.source}
+                  </a>
+                ) : (job.via || job.source)}
+              </dd>
             </div>
             <div>
               <dt className="text-sm font-medium text-gray-500">Posted Date</dt>

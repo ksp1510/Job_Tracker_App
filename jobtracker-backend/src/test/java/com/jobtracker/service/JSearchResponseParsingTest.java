@@ -18,14 +18,15 @@ class JSearchResponseParsingTest {
     private static final String JOB_IN_TORONTO = """
             {"job_id":"a1","job_title":"Full Stack Developer","employer_name":"Acme",
              "job_city":"Toronto","job_state":"Ontario","job_location":"Toronto, ON",
-             "job_description":"Java and Angular","job_employment_type":"Full-time",
+             "job_description":"Java and Angular","job_employment_type":"Full-time","job_publisher":"LinkedIn",
              "job_apply_link":"https://example.com/a1","job_min_salary":90000,
              "job_posted_at_datetime_utc":"2026-12-01T10:00:00.000Z"}""";
 
     private static final String JOB_WITHOUT_CITY = """
             {"job_id":"b2","job_title":"Developer","employer_name":"Remote Co",
              "job_city":null,"job_state":null,"job_location":"Canada","job_country":"CA",
-             "job_description":"Remote","job_employment_type":null,"job_apply_link":"https://example.com/b2"}""";
+             "job_description":"Remote","job_employment_type":null,"job_apply_link":"https://example.com/b2",
+             "job_is_remote":true}""";
 
     @Test
     void readsSearchV2Format() {
@@ -42,6 +43,11 @@ class JSearchResponseParsingTest {
         JobListing second = jobs.get(1);
         assertThat(second.getLocation()).isEqualTo("Canada");
         assertThat(second.getJobType()).isEmpty();
+        assertThat(first.getVia()).isEqualTo("LinkedIn");
+        assertThat(first.isRemote()).isFalse();
+        assertThat(second.getVia()).isEqualTo("JSearch");
+        assertThat(second.isRemote()).isTrue();
+        assertThat(second.getRemoteCountries()).containsExactly("Canada");
     }
 
     @Test

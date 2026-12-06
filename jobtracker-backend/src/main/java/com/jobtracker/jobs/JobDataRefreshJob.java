@@ -1,50 +1,44 @@
-// Scheduled Job to refresh external job data
+// Scheduled clean-up of job listings
 package com.jobtracker.jobs;
 
+import com.jobtracker.model.JobListing;
+import com.jobtracker.repository.JobListingRepository;
+import com.jobtracker.service.JobSearchService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
+import java.util.List;
+
+/**
+ * Once a day: switch off listings whose board says they've closed (Himalayas asks for expired
+ * jobs to be removed), and listings nobody has fetched for 30 days.
+ */
 @Component
 public class JobDataRefreshJob {
 
-    /*
-    private final ExternalJobApiService externalJobApiService;
-    private final JobSearchService jobSearchService;
-    private final JobDataSeedService seedService;
+    private static final Logger log = LoggerFactory.getLogger(JobDataRefreshJob.class);
 
-    public JobDataRefreshJob(ExternalJobApiService externalJobApiService,
-                           JobSearchService jobSearchService,
-                           JobDataSeedService seedService) {
-        this.externalJobApiService = externalJobApiService;
+    private final JobListingRepository jobListingRepository;
+    private final JobSearchService jobSearchService;
+
+    public JobDataRefreshJob(JobListingRepository jobListingRepository, JobSearchService jobSearchService) {
+        this.jobListingRepository = jobListingRepository;
         this.jobSearchService = jobSearchService;
-        this.seedService = seedService;
     }
 
-    
-     * Refresh job data every 6 hours
-     
-    //@Scheduled(fixedRate = 21600000) // 6 hours
-    public void refreshJobData() {
+    @Scheduled(cron = "${jobs.cleanup-cron:0 30 3 * * *}")
+    public void cleanUp() {
         try {
-            System.out.println("🔄 Starting job data refresh...");
-            
-            // Clean old jobs first
+            List<JobListing> expired = jobListingRepository.findByIsActiveTrueAndExpiresAtBefore(Instant.now());
+            expired.forEach(j -> j.setActive(false));
+            jobListingRepository.saveAll(expired);
+            log.info("Switched off {} expired job listings", expired.size());
             jobSearchService.cleanOldJobListings();
-            
-            // Fetch new jobs from external APIs
-            // TODO: Add popular search terms/locations
-            externalJobApiService.fetchJobsFromAllSources("Software Engineer", "Toronto")
-                    .thenRun(() -> System.out.println("✅ Job data refresh completed"));
-            
         } catch (Exception e) {
-            System.err.println("❌ Job data refresh failed: " + e.getMessage());
+            log.warn("Job listing clean-up failed: {}", e.getMessage());
         }
-    }*/
-
-    /**
-     * One-time seed on startup (development only)
-     
-    @Scheduled(fixedDelay = Long.MAX_VALUE, initialDelay = 5000)
-    public void seedInitialData() {
-        seedService.seedSampleJobs();
-    }*/
+    }
 }

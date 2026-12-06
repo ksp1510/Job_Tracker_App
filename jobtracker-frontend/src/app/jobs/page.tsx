@@ -40,6 +40,9 @@ const JOB_TYPES = [
 
 const ITEMS_PER_PAGE = 12;
 
+/** Links from job boards are untrusted: only https. */
+const httpsUrl = (url?: string) => (url && /^https:\/\//i.test(url) ? url : undefined);
+
 export default function JobSearchPage() {
   const { isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
@@ -731,10 +734,29 @@ export default function JobSearchPage() {
                             </div>
                           )}
 
-                          {job.postedDate && (
+                          {(job.postedDate || job.via) && (
                             <div className="flex items-center text-xs text-gray-400 mb-4">
-                              <CalendarIcon className="h-3 w-3 mr-1" />
-                              Posted {timeAgo(job.postedDate)}
+                              {job.postedDate && (
+                                <>
+                                  <CalendarIcon className="h-3 w-3 mr-1" />
+                                  Posted {timeAgo(job.postedDate)}
+                                </>
+                              )}
+                              {job.via && (
+                                <span className="ml-1">
+                                  {job.postedDate ? '· ' : ''}via{' '}
+                                  {httpsUrl(job.sourceUrl) ? (
+                                    <a
+                                      href={httpsUrl(job.sourceUrl)}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="text-indigo-600 hover:text-indigo-800"
+                                    >
+                                      {job.via}
+                                    </a>
+                                  ) : job.via}
+                                </span>
+                              )}
                             </div>
                           )}
 
@@ -747,7 +769,7 @@ export default function JobSearchPage() {
                                 className="flex-1 sm:flex-none inline-flex items-center justify-center px-6 py-3 border border-gray-300 text-base font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 shadow-sm"
                               >
                                 <ArrowTopRightOnSquareIcon className="-ml-1 mr-2 h-5 w-5" />
-                                Apply on Company Site
+                                Apply
                               </a>
                             ) : (
                               <>
