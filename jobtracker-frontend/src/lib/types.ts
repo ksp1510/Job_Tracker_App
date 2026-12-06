@@ -244,3 +244,32 @@ export interface ResumeParseResult {
     status: 'SUCCESS' | 'FAILED' | string;
     error?: string | null;
 }
+
+// ===== AI: application assistant =====
+
+export type AssistKind = 'FIT' | 'BULLETS' | 'COVER_LETTER';
+
+export interface AssistBullet {
+    role?: string;
+    text: string;
+    basedOn?: string;
+}
+
+export interface ApplicationAssist {
+    id: string;
+    kind: AssistKind;
+    instructions?: string;
+    fitRating?: 'STRONG' | 'GOOD' | 'PARTIAL' | 'WEAK';
+    fitSummary?: string;
+    strengths?: string[];
+    gaps?: string[];
+    suggestions?: string[];
+    bullets?: AssistBullet[];
+    coverLetter?: string;
+    createdAt: string;
+}
+
+export interface ApplicationAssistView {
+    result: ApplicationAssist;
+    stale: boolean;   // the profile or the job details changed since it was made
+}

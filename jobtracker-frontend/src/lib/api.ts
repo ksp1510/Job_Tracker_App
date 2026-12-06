@@ -19,6 +19,8 @@ import {
   JobMatch,
   MatchExplanation,
   ResumeParseResult,
+  AssistKind,
+  ApplicationAssistView,
 } from './types';
 
 class ApiClient {
@@ -380,6 +382,23 @@ class ApiClient {
 
   async explainMatch(jobId: string): Promise<MatchExplanation> {
     const response = await this.client.post(`/matches/jobs/${jobId}/explanation`, null, { timeout: 120000 });
+    return response.data;
+  }
+
+  // ===== AI: application assistant =====
+
+  async getApplicationAssist(applicationId: string): Promise<Partial<Record<AssistKind, ApplicationAssistView>>> {
+    const response = await this.client.get(`/applications/${applicationId}/assistant`);
+    return response.data;
+  }
+
+  async generateApplicationAssist(
+    applicationId: string,
+    kind: AssistKind,
+    options: { instructions?: string; regenerate?: boolean } = {},
+  ): Promise<ApplicationAssistView> {
+    const path = kind.toLowerCase().replace('_', '-');
+    const response = await this.client.post(`/applications/${applicationId}/assistant/${path}`, options, { timeout: 120000 });
     return response.data;
   }
 

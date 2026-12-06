@@ -1027,3 +1027,16 @@ All require sign-in.
 | `POST /matches/jobs/{jobId}/explanation` | AI explanation of the fit: `fitSummary`, `strengths`, `gaps`, `suggestions`. Cached per profile version; at most `AI_EXPLANATIONS_DAILY_LIMIT` (default 30) new ones per user per 24 hours (429 after that) |
 
 Embeddings are cached in the `embeddings` collection and only recomputed when a job's or profile's text changes. Settings: `OPENAI_EMBEDDING_MODEL` (default `text-embedding-3-small`), `OPENAI_EMBEDDING_DIMENSIONS` (default `512`).
+
+## AI: application assistant
+
+All require sign-in and a profile (see above). Results are kept per application; the newest of each kind is shown.
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /applications/{id}/assistant` | The latest `FIT`, `BULLETS` and `COVER_LETTER` results, each as `{result, stale}`. `stale` means the profile or the job details changed since |
+| `POST /applications/{id}/assistant/fit` | Fit analysis: `fitRating` (`STRONG`/`GOOD`/`PARTIAL`/`WEAK`), `fitSummary`, `strengths`, `gaps`, `suggestions` |
+| `POST /applications/{id}/assistant/bullets` | 5–8 of your resume bullets rewritten for this job, each with the `basedOn` original |
+| `POST /applications/{id}/assistant/cover-letter` | A 250–350 word cover letter draft |
+
+Body (optional): `{"instructions": "keep it short", "regenerate": false}`. An up-to-date result with the same instructions is returned without a new AI call unless `regenerate` is true. At most `AI_ASSISTANT_DAILY_LIMIT` (default 20) new results per user per 24 hours (429 after that). Deleting an application deletes its results.
