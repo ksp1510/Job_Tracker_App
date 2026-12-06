@@ -14,6 +14,7 @@ import java.util.Optional;
 public class ApplicationService {
 
     private final ApplicationRepository applicationRepository;
+    private final com.jobtracker.repository.ApplicationAssistRepository applicationAssistRepository;
 
     public Application createApplication(Application application) {
         application.setCreatedAt(Instant.now());
@@ -51,6 +52,7 @@ public class ApplicationService {
         Application application = applicationRepository.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new RuntimeException("Application not found"));
         applicationRepository.delete(application);
+        applicationAssistRepository.deleteByUserIdAndApplicationId(userId, id); // its AI drafts go too
     }
 
     public List<Application> findByUserIdAndStatus(String userId, String status) {

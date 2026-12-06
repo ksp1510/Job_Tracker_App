@@ -15,8 +15,6 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Explains, in plain language, how one job fits the user's profile: strengths, gaps and what
@@ -84,10 +82,10 @@ public class MatchExplanationService {
         m.setJobId(jobId);
         m.setProfileId(profile.getId());
         m.setProfileVersion(version);
-        m.setFitSummary(text(json.path("fitSummary"), 1000));
-        m.setStrengths(list(json.path("strengths"), 5));
-        m.setGaps(list(json.path("gaps"), 5));
-        m.setSuggestions(list(json.path("suggestions"), 4));
+        m.setFitSummary(AiJson.text(json.path("fitSummary"), 1000));
+        m.setStrengths(AiJson.list(json.path("strengths"), 5, 400));
+        m.setGaps(AiJson.list(json.path("gaps"), 5, 400));
+        m.setSuggestions(AiJson.list(json.path("suggestions"), 4, 400));
         m.setModel("openai");
         m.setCreatedAt(Instant.now());
         if (m.getFitSummary() == null) {
@@ -102,10 +100,6 @@ public class MatchExplanationService {
     }
 
     static String userMessage(CandidateProfile p, JobListing j) {
-        String description = j.getDescription() == null ? "" : j.getDescription();
-        if (description.length() > MAX_JOB_DESCRIPTION_CHARS) {
-            description = description.substring(0, MAX_JOB_DESCRIPTION_CHARS) + " …";
-        }
         return "CANDIDATE PROFILE\n" + EmbeddingService.profileText(p)
                 + "\n\nJOB POSTING\n"
                 + "Title: " + nz(j.getTitle()) + "\n"
@@ -113,28 +107,10 @@ public class MatchExplanationService {
                 + "Location: " + nz(j.getLocation()) + (j.isRemote() ? " (remote)" : "") + "\n"
                 + "Level: " + nz(j.getExperienceLevel()) + "\n"
                 + "Listed skills: " + (j.getSkills() == null ? "" : String.join(", ", j.getSkills())) + "\n"
-                + "<<<JOB_DESCRIPTION\n" + description + "\nJOB_DESCRIPTION>>>";
+                + AiJson.fenced("JOB_DESCRIPTION", j.getDescription(), MAX_JOB_DESCRIPTION_CHARS);
     }
 
     private static String nz(String s) {
         return s == null ? "" : s;
-    }
-
-    private static String text(JsonNode n, int max) {
-        if (!n.isTextual() || n.asText().isBlank()) return null;
-        String s = n.asText().strip();
-        return s.length() > max ? s.substring(0, max) : s;
-    }
-
-    private static List<String> list(JsonNode n, int max) {
-        List<String> out = new ArrayList<>();
-        if (n.isArray()) {
-            for (JsonNode item : n) {
-                String s = text(item, 400);
-                if (s != null) out.add(s);
-                if (out.size() == max) break;
-            }
-        }
-        return out;
     }
 }

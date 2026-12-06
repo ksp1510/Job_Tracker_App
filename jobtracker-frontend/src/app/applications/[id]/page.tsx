@@ -11,6 +11,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { formatDate, formatDateTime, getStatusColor } from '@/lib/utils';
 import toast from 'react-hot-toast';
 import Link from 'next/link';
+import { ApplicationAssistant } from '@/components/ApplicationAssistant';
 import {
   PencilIcon,
   TrashIcon,
@@ -304,6 +305,9 @@ export default function ApplicationDetailPage() {
             )}
           </div>
         </div>
+
+        {/* AI assistant: fit analysis, tailored bullets, cover letter */}
+        <ApplicationAssistant applicationId={application.id} />
 
         {/* Quick Actions */}
         <div className="mt-8 bg-white shadow rounded-lg">
