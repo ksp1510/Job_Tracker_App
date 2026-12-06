@@ -56,7 +56,7 @@ export default function MatchesPage() {
           <div>
             <h1 className="text-2xl font-bold text-gray-900">Your matches</h1>
             <p className="mt-1 text-gray-600">
-              Jobs ranked against your profile, by meaning as well as shared keywords.
+              Jobs ranked against your profile, by meaning and by the skills you share.
             </p>
           </div>
           {hasProfile && (
@@ -99,7 +99,7 @@ export default function MatchesPage() {
           <>
             {semanticOff && (
               <div className="rounded-md bg-yellow-50 p-3 text-sm text-yellow-800">
-                Meaning-based matching is unavailable right now, so these are ranked by shared keywords only.
+                Meaning-based matching is unavailable right now, so these are ranked by shared skills only.
               </div>
             )}
             <ul className="space-y-4">
@@ -144,13 +144,13 @@ function MatchCard({ match }: { match: JobMatch }) {
             {match.salaryRange ? ` · ${match.salaryRange}` : ''}
           </p>
         </div>
-        <div className="text-right shrink-0" title={`Meaning ${pct(match.semanticScore)} · Keywords ${pct(match.keywordScore)}`}>
+        <div className="text-right shrink-0" title={`Meaning ${pct(match.semanticScore)} · Skills and title ${pct(match.keywordScore)}`}>
           <div className="text-2xl font-semibold text-gray-900">{score}%</div>
           <div className="mt-1 h-1.5 w-24 rounded bg-gray-200">
             <div className={`h-1.5 rounded ${color}`} style={{ width: `${score}%` }} />
           </div>
           <div className="mt-1 text-xs text-gray-500">
-            meaning {pct(match.semanticScore)} · keywords {pct(match.keywordScore)}
+            meaning {pct(match.semanticScore)} · skills {pct(match.keywordScore)}
           </div>
         </div>
       </div>
@@ -158,10 +158,10 @@ function MatchCard({ match }: { match: JobMatch }) {
       {(match.matchedSkills.length > 0 || match.missingSkills.length > 0) && (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {match.matchedSkills.map((s) => (
-            <span key={`m-${s}`} className="px-2 py-0.5 rounded-full text-xs bg-green-50 text-green-800">✓ {s}</span>
+            <span key={`m-${s}`} title="In your profile" className="px-2 py-0.5 rounded-full text-xs bg-green-50 text-green-800">✓ {s}</span>
           ))}
           {match.missingSkills.map((s) => (
-            <span key={`x-${s}`} className="px-2 py-0.5 rounded-full text-xs bg-gray-100 text-gray-600">{s}</span>
+            <span key={`x-${s}`} title="The job asks for this; it isn't in your profile" className="px-2 py-0.5 rounded-full text-xs bg-gray-100 text-gray-600">{s}</span>
           ))}
         </div>
       )}

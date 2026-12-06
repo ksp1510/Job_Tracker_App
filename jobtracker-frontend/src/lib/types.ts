@@ -220,7 +220,7 @@ export interface JobMatch {
     location: string;
     remote: boolean;
     score: number;                 // 0..1, combined
-    keywordScore: number;          // 0..1
+    keywordScore: number;          // 0..1, shared skills and title (word overlap when the job names no known skills)
     semanticScore: number | null;  // 0..1, null when meaning-based matching was unavailable
     matchedSkills: string[];
     missingSkills: string[];
