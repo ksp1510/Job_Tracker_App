@@ -356,6 +356,8 @@ export interface CreditTransaction {
 
 export interface CreditSummary {
   enabled: boolean;
+  /** An account that never pays for AI (e.g. the owner's). */
+  unlimited: boolean;
   plan: 'FREE' | 'PRO';
   total: number;
   monthlyCredits: number;

@@ -37,10 +37,11 @@ public class CreditService {
     private final MongoTemplate mongo;
     private final CreditSettings settings;
     private final Clock clock;
+    private final java.util.Map<String, Boolean> unlimitedCache = new java.util.concurrent.ConcurrentHashMap<>();
 
     public record CostView(String action, String key, String label, int credits) {}
 
-    public record Summary(boolean enabled, Plan plan, int total, int monthlyCredits, int monthlyAllowance,
+    public record Summary(boolean enabled, boolean unlimited, Plan plan, int total, int monthlyCredits, int monthlyAllowance,
                           int bonusCredits, Instant periodEnd, List<CostView> costs,
                           List<CreditTransaction> recent) {}
 
@@ -108,7 +109,7 @@ public class CreditService {
                 .toList();
         List<CreditTransaction> recent = mongo.find(Query.query(Criteria.where("userId").is(userId))
                 .with(Sort.by(Sort.Direction.DESC, "createdAt")).limit(30), CreditTransaction.class);
-        return new Summary(settings.isEnabled(), a.getPlan(), a.getMonthlyCredits() + a.getBonusCredits(),
+        return new Summary(settings.isEnabled(), isUnlimited(userId), a.getPlan(), a.getMonthlyCredits() + a.getBonusCredits(),
                 a.getMonthlyCredits(), settings.monthly(a.getPlan()), a.getBonusCredits(), a.getPeriodEnd(),
                 costs, recent);
     }
@@ -146,10 +147,36 @@ public class CreditService {
         return updated;
     }
 
-    /** Takes the action's price, monthly credits first. Returns null when the action is free. */
+    /** Whether the account is on the unlimited list (credits.unlimited), by user ID or email. */
+    public boolean isUnlimited(String userId) {
+        List<String> list = settings.getUnlimited() == null ? List.of()
+                : settings.getUnlimited().stream().map(String::strip).filter(x -> !x.isEmpty()).toList();
+        if (list.isEmpty() || userId == null) return false;
+        Boolean known = unlimitedCache.get(userId);
+        if (known != null) return known;
+        boolean result;
+        if (list.stream().anyMatch(userId::equalsIgnoreCase)) {
+            result = true;
+        } else {
+            org.bson.Document user = mongo.findById(userId, org.bson.Document.class, "users");
+            if (user == null) return false;                       // not signed up yet: check again later
+            String email = user.getString("email");
+            result = email != null && list.stream().anyMatch(email.strip()::equalsIgnoreCase);
+        }
+        unlimitedCache.put(userId, result);
+        return result;
+    }
+
+    /**
+     * Takes the action's price, monthly credits first. Returns null when the action is free.
+     * Unlimited accounts pay nothing, but get a zero-credit record so their token use is measured.
+     */
     private CreditTransaction charge(String userId, AiAction action) {
         int cost = cost(action);
         if (cost == 0) return null;
+        if (isUnlimited(userId)) {
+            return record(userId, CreditTransaction.Type.CHARGE, action.name(), 0, 0, 0, null, clock.instant());
+        }
         for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
             CreditAccount a = account(userId);
             int available = a.getMonthlyCredits() + a.getBonusCredits();
@@ -174,7 +201,7 @@ public class CreditService {
     }
 
     private void refund(CreditTransaction charge) {
-        if (charge == null) return;
+        if (charge == null || charge.getCredits() == 0) return;
         try {
             mongo.updateFirst(Query.query(Criteria.where("_id").is(charge.getUserId())),
                     new Update().inc("monthlyCredits", charge.getFromMonthly()).inc("bonusCredits", charge.getFromBonus()),

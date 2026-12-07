@@ -75,6 +75,7 @@ credits:
   trial: ${CREDITS_TRIAL:50}                   # one-time credits for every new account; never expire
   free-monthly: ${CREDITS_FREE_MONTHLY:10}     # Free plan, each month; unused ones don't carry over
   pro-monthly: ${CREDITS_PRO_MONTHLY:300}      # Pro plan, each month
+  unlimited: ${CREDITS_UNLIMITED:}             # comma-separated emails or user IDs that never pay (e.g. the owner)
   # Price of each AI action. Defaults: resume-profile 5, cover-letter 3, interview-questions 3,
   # fit-analysis 2, resume-bullets 2, answer-feedback 1, follow-up-email 1, match-explanation 1.
   costs: {}

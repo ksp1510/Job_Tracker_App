@@ -31,7 +31,7 @@ export const creditsText = (n: number) => `${n} ${n === 1 ? 'credit' : 'credits'
 export function CostTag({ action }: { action: AiActionName }) {
   const { data } = useCredits();
   const cost = data?.costs.find((c) => c.action === action)?.credits;
-  if (!data?.enabled || !cost) return null;
+  if (!data?.enabled || data.unlimited || !cost) return null;
   return <span className="ml-1.5 font-normal opacity-75">· {creditsText(cost)}</span>;
 }
 

@@ -133,6 +133,20 @@ function Navigation({ reminders, onNavigate }: { reminders: number; onNavigate?:
 function CreditsMeter({ onNavigate }: { onNavigate?: () => void }) {
   const { data } = useCredits();
   if (!data?.enabled) return null;
+  if (data.unlimited) {
+    return (
+      <Link
+        href="/billing"
+        onClick={onNavigate}
+        className="mx-3 mb-3 flex items-center justify-between rounded-lg border border-gray-200 px-3 py-2.5 hover:border-indigo-200 hover:bg-indigo-50/40"
+      >
+        <span className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
+          <SparklesIcon className="h-3.5 w-3.5 text-indigo-500" /> AI credits
+        </span>
+        <span className="text-sm font-semibold text-indigo-700">Unlimited</span>
+      </Link>
+    );
+  }
   const monthlyShare = data.monthlyAllowance > 0 ? Math.min(1, data.monthlyCredits / data.monthlyAllowance) : 0;
   const low = data.total <= 5;
   return (

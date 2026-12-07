@@ -4,7 +4,9 @@ import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /** Credit amounts and prices, from the "credits" settings. */
@@ -20,6 +22,11 @@ public class CreditSettings {
     private int freeMonthly = 10;
     /** Credits each month on the Pro plan. */
     private int proMonthly = 300;
+    /**
+     * Accounts that use AI without credits, e.g. the owner's: emails or user IDs. They're never
+     * charged, though their usage is still recorded and the daily limits still apply.
+     */
+    private List<String> unlimited = new ArrayList<>();
     /** Price overrides by action key, e.g. cover-letter: 3. */
     private Map<String, Integer> costs = new HashMap<>();
 

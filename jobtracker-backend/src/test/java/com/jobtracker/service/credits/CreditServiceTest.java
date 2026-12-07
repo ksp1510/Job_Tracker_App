@@ -169,6 +169,27 @@ class CreditServiceTest {
     }
 
     @Test
+    void unlimitedAccountsPayNothingButUsageIsStillRecorded() {
+        mongo.getCollection("users").insertOne(new org.bson.Document("_id", "owner").append("email", "Owner@Example.com"));
+        CreditSettings s = new CreditSettings();
+        s.setUnlimited(List.of(" owner@example.com ", ""));
+        CreditService owned = new CreditService(mongo, s, clock);
+
+        for (int i = 0; i < 20; i++) owned.spend("owner", AiAction.RESUME_PROFILE, () -> "ok");     // 100 credits' worth
+        assertThatThrownBy(() -> owned.spend("owner", AiAction.RESUME_PROFILE, () -> {
+            throw new IllegalStateException("AI down");
+        })).hasMessage("AI down");
+
+        CreditAccount a = owned.account("owner");
+        assertThat(a.getMonthlyCredits() + a.getBonusCredits()).isEqualTo(60);    // untouched: default 50 welcome + 10 monthly
+        assertThat(owned.summary("owner").unlimited()).isTrue();
+        assertThat(history("owner").stream().filter(t -> t.getType() == CreditTransaction.Type.CHARGE))
+                .hasSize(21).allMatch(t -> t.getCredits() == 0);
+        assertThat(history("owner").stream().filter(t -> t.getType() == CreditTransaction.Type.REFUND)).isEmpty();
+        assertThat(owned.isUnlimited("someone-else")).isFalse();
+    }
+
+    @Test
     void disabledCreditsChargeNothing() {
         assertThat(CreditService.disabled().spend("u1", AiAction.COVER_LETTER, () -> "free")).isEqualTo("free");
         assertThat(mongo.findById("u1", CreditAccount.class)).isNull();

@@ -32,6 +32,24 @@ export default function BillingPage() {
         <div className="mt-6 h-40 animate-pulse rounded-xl bg-gray-100" />
       ) : isError || !data ? (
         <p className="mt-6 text-sm text-gray-600">Couldn&apos;t load your credits. Please refresh the page.</p>
+      ) : data.unlimited ? (
+        <>
+          <div className="mt-6 flex items-start gap-4 rounded-xl border border-indigo-200 bg-indigo-50/50 p-6">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white">
+              <SparklesIcon className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="text-base font-semibold text-gray-900">Unlimited account</h2>
+              <p className="mt-1 text-sm text-gray-600">
+                AI features never use credits on this account. The daily limits per feature still apply.
+              </p>
+            </div>
+          </div>
+          <div className="mt-6 grid gap-6 lg:grid-cols-2">
+            <Costs data={data} />
+            <History data={data} />
+          </div>
+        </>
       ) : !data.enabled ? (
         <div className="mt-6 rounded-xl border border-gray-200 bg-white p-6 text-sm text-gray-600">
           Credits are turned off on this server: AI features are free to use.
@@ -157,7 +175,9 @@ function Costs({ data }: { data: CreditSummary }) {
       <div className="border-b border-gray-100 px-5 py-4">
         <h2 className="text-sm font-semibold text-gray-900">What costs credits</h2>
         <p className="mt-0.5 text-xs text-gray-500">
-          Only when the AI runs. Opening a saved result is free, and failed requests are refunded.
+          {data.unlimited
+            ? 'What other accounts pay. Yours are free.'
+            : 'Only when the AI runs. Opening a saved result is free, and failed requests are refunded.'}
         </p>
       </div>
       <ul className="divide-y divide-gray-100">
@@ -193,8 +213,7 @@ function History({ data }: { data: CreditSummary }) {
                 <p className="text-xs text-gray-400">{dateOf(t.createdAt)}</p>
               </div>
               <span className={classNames(t.credits < 0 ? 'text-gray-900' : 'text-emerald-600', 'shrink-0 font-medium')}>
-                {t.credits > 0 ? '+' : ''}
-                {t.credits}
+                {t.credits === 0 ? 'Free' : <>{t.credits > 0 ? '+' : ''}{t.credits}</>}
               </span>
             </li>
           ))}

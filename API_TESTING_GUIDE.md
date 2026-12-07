@@ -1131,4 +1131,6 @@ db.credit_transactions.aggregate([
 ])
 ```
 
-Settings: `CREDITS_ENABLED` (false makes AI free and charges nothing), `CREDITS_TRIAL`, `CREDITS_FREE_MONTHLY`, `CREDITS_PRO_MONTHLY`. Prices can be overridden in `application.yml` under `credits.costs` (e.g. `cover-letter: 4`).
+Settings: `CREDITS_ENABLED` (false makes AI free and charges nothing), `CREDITS_TRIAL`, `CREDITS_FREE_MONTHLY`, `CREDITS_PRO_MONTHLY`.
+
+**Unlimited accounts** (e.g. the owner's): list them in `CREDITS_UNLIMITED`, comma-separated, as emails or user IDs. They're never charged and see "Unlimited" instead of a balance. Their AI use is still recorded (as 0-credit charges, with tokens), and the daily limits still apply. Prices can be overridden in `application.yml` under `credits.costs` (e.g. `cover-letter: 4`).
