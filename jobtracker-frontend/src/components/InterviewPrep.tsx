@@ -14,6 +14,7 @@ import {
   ClipboardDocumentIcon,
 } from '@heroicons/react/24/outline';
 import { apiClient } from '@/lib/api';
+import { CostTag, showAiError, useRefreshCredits } from '@/lib/credits';
 import { InterviewAnswer, InterviewCategory, InterviewPrepState, InterviewQuestion } from '@/lib/types';
 
 const CATEGORY: Record<InterviewCategory, { label: string; cls: string }> = {
@@ -27,9 +28,6 @@ const CATEGORY: Record<InterviewCategory, { label: string; cls: string }> = {
 const MIN_ANSWER = 20;
 const MAX_ANSWER = 4000;
 
-const errorMessage = (error: any) =>
-  error?.response?.data?.message || error?.message || 'Something went wrong';
-
 export function InterviewPrep({ applicationId }: { applicationId: string }) {
   const queryClient = useQueryClient();
   const queryKey = ['interview-prep', applicationId];
@@ -42,11 +40,13 @@ export function InterviewPrep({ applicationId }: { applicationId: string }) {
     enabled: !!profile.data,
   });
 
+  const refreshCredits = useRefreshCredits();
   const prepare = useMutation({
     mutationFn: (regenerate: boolean) =>
       apiClient.prepareInterview(applicationId, { focus: focus.trim() || undefined, regenerate }),
     onSuccess: (s: InterviewPrepState) => queryClient.setQueryData(queryKey, s),
-    onError: (error: any) => toast.error(errorMessage(error)),
+    onError: showAiError,
+    onSettled: refreshCredits,
   });
 
   const prep = state.data?.prep ?? null;
@@ -134,6 +134,7 @@ export function InterviewPrep({ applicationId }: { applicationId: string }) {
               >
                 {prep ? <ArrowPathIcon className="-ml-1 mr-2 h-4 w-4" /> : <ChatBubbleLeftRightIcon className="-ml-1 mr-2 h-4 w-4" />}
                 {prep ? 'New set of questions' : 'Prepare likely questions'}
+                <CostTag action="INTERVIEW_QUESTIONS" />
               </button>
               {prep && (
                 <p className="text-xs text-gray-500">A new set replaces these questions; practice answers stay with the old set.</p>
@@ -166,6 +167,7 @@ function QuestionCard({
   const latest = attempts[0];
   const best = attempts.reduce((m, a) => Math.max(m, a.score ?? 0), 0);
 
+  const refreshCredits = useRefreshCredits();
   const practice = useMutation({
     mutationFn: () => apiClient.practiceInterviewAnswer(applicationId, question.id, answer.trim()),
     onSuccess: (a) => {
@@ -173,7 +175,8 @@ function QuestionCard({
       setPractising(false);
       setAnswer('');
     },
-    onError: (error: any) => toast.error(errorMessage(error)),
+    onError: showAiError,
+    onSettled: refreshCredits,
   });
 
   const tooShort = answer.trim().length < MIN_ANSWER;
@@ -226,7 +229,7 @@ function QuestionCard({
                   onClick={() => practice.mutate()}
                   className="inline-flex items-center px-3 py-1.5 rounded-md text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50"
                 >
-                  {practice.isPending ? 'Getting feedback…' : 'Get feedback'}
+                  {practice.isPending ? 'Getting feedback…' : <>Get feedback<CostTag action="ANSWER_FEEDBACK" /></>}
                 </button>
                 <button
                   type="button"

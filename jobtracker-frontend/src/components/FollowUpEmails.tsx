@@ -8,6 +8,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { EnvelopeIcon, ClipboardDocumentIcon, PaperAirplaneIcon } from '@heroicons/react/24/outline';
 import { apiClient } from '@/lib/api';
+import { CostTag, showAiError, useRefreshCredits } from '@/lib/credits';
 import { EmailPurpose, FollowUpEmail } from '@/lib/types';
 
 const PURPOSES: { value: EmailPurpose; label: string; hint: string }[] = [
@@ -32,9 +33,6 @@ function defaultPurpose(status?: string): EmailPurpose {
 
 /** The first email address in the contact field, if any. */
 const emailIn = (contact?: string) => contact?.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/)?.[0];
-
-const errorMessage = (error: any) =>
-  error?.response?.data?.message || error?.message || 'Something went wrong';
 
 async function copy(text: string) {
   try {
@@ -91,6 +89,7 @@ export function FollowUpEmails({
     return () => { window.clearTimeout(timer); stop(); };
   }, [profile.isLoading]);
 
+  const refreshCredits = useRefreshCredits();
   const draft = useMutation({
     mutationFn: () =>
       apiClient.draftFollowUpEmail(applicationId, {
@@ -102,7 +101,8 @@ export function FollowUpEmails({
       queryClient.setQueryData(queryKey, (old: FollowUpEmail[] | undefined) => [email, ...(old ?? [])]);
       setSelectedId(email.id);
     },
-    onError: (error: any) => toast.error(errorMessage(error)),
+    onError: showAiError,
+    onSettled: refreshCredits,
   });
 
   const list = drafts.data ?? [];
@@ -171,7 +171,7 @@ export function FollowUpEmails({
               className="mt-3 inline-flex items-center px-4 py-2 rounded-md text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50"
             >
               <EnvelopeIcon className="-ml-1 mr-2 h-4 w-4" />
-              {draft.isPending ? 'Drafting…' : selected ? 'Draft another' : 'Draft email'}
+              {draft.isPending ? 'Drafting…' : <>{selected ? 'Draft another' : 'Draft email'}<CostTag action="FOLLOW_UP_EMAIL" /></>}
             </button>
 
             {selected && (

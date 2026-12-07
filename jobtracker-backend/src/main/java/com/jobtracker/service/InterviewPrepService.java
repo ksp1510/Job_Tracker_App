@@ -1,5 +1,7 @@
 package com.jobtracker.service;
 
+import com.jobtracker.service.credits.AiAction;
+import com.jobtracker.service.credits.CreditService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jobtracker.dto.InterviewPrepState;
@@ -76,11 +78,13 @@ public class InterviewPrepService {
     private final InterviewAnswerRepository answers;
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final int dailyLimit;
+    private final CreditService credits;
 
     public InterviewPrepService(OpenAIService openAI, CandidateProfileService profiles,
                                 ApplicationService applications, ApplicationAssistantService assistant,
                                 InterviewPrepRepository preps, InterviewAnswerRepository answers,
-                                @Value("${ai.interview.daily-limit:40}") int dailyLimit) {
+                                @Value("${ai.interview.daily-limit:40}") int dailyLimit,
+                                CreditService credits) {
         this.openAI = openAI;
         this.profiles = profiles;
         this.applications = applications;
@@ -88,6 +92,7 @@ public class InterviewPrepService {
         this.preps = preps;
         this.answers = answers;
         this.dailyLimit = dailyLimit;
+        this.credits = credits;
     }
 
     public InterviewPrepState state(String userId, String applicationId) {
@@ -111,7 +116,12 @@ public class InterviewPrepService {
             }
         }
         checkLimit(userId);
+        return credits.spend(userId, AiAction.INTERVIEW_QUESTIONS,
+                () -> newQuestions(userId, applicationId, profile, app, note));
+    }
 
+    private InterviewPrepState newQuestions(String userId, String applicationId, CandidateProfile profile,
+                                            Application app, String note) {
         JsonNode json = ask(QUESTIONS_PROMPT, context(profile, app, note));
         InterviewPrep prep = new InterviewPrep();
         prep.setUserId(userId);
@@ -154,7 +164,13 @@ public class InterviewPrepService {
             throw new IllegalArgumentException("Write a fuller answer first: at least a couple of sentences.");
         }
         checkLimit(userId);
+        return credits.spend(userId, AiAction.ANSWER_FEEDBACK,
+                () -> reviewAnswer(userId, applicationId, profile, app, prep, question, text));
+    }
 
+    private InterviewAnswer reviewAnswer(String userId, String applicationId, CandidateProfile profile,
+                                         Application app, InterviewPrep prep, InterviewPrep.Question question,
+                                         String text) {
         String message = context(profile, app, prep.getFocus())
                 + "\n\nQUESTION (" + question.getCategory() + "): " + question.getQuestion()
                 + "\n" + AiJson.fenced("CANDIDATE_ANSWER", text, 4000);

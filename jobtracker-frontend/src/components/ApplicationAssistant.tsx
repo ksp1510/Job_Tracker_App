@@ -8,7 +8,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { SparklesIcon, ClipboardDocumentIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import { apiClient } from '@/lib/api';
-import { ApplicationAssist, ApplicationAssistView, AssistKind } from '@/lib/types';
+import { CostTag, showAiError, useRefreshCredits } from '@/lib/credits';
+import { AiActionName, ApplicationAssist, ApplicationAssistView, AssistKind } from '@/lib/types';
 
 const TABS: { kind: AssistKind; label: string; blurb: string; action: string }[] = [
   { kind: 'FIT', label: 'Fit analysis', blurb: 'How well you match this job, and what to emphasise.', action: 'Analyse my fit' },
@@ -23,8 +24,11 @@ const RATING: Record<string, { label: string; cls: string }> = {
   WEAK: { label: 'Weak fit', cls: 'bg-gray-100 text-gray-700' },
 };
 
-const errorMessage = (error: any) =>
-  error?.response?.data?.message || error?.message || 'Something went wrong';
+const ACTION: Record<AssistKind, AiActionName> = {
+  FIT: 'FIT_ANALYSIS',
+  BULLETS: 'RESUME_BULLETS',
+  COVER_LETTER: 'COVER_LETTER',
+};
 
 async function copy(text: string) {
   try {
@@ -47,13 +51,15 @@ export function ApplicationAssistant({ applicationId }: { applicationId: string 
     enabled: !!profile.data,
   });
 
+  const refreshCredits = useRefreshCredits();
   const generate = useMutation({
     mutationFn: (regenerate: boolean) =>
       apiClient.generateApplicationAssist(applicationId, tab, { instructions: instructions.trim() || undefined, regenerate }),
     onSuccess: (view: ApplicationAssistView) => {
       queryClient.setQueryData(['application-assist', applicationId], (old: any) => ({ ...(old ?? {}), [view.result.kind]: view }));
     },
-    onError: (error: any) => toast.error(errorMessage(error)),
+    onError: showAiError,
+    onSettled: refreshCredits,
   });
 
   const current = assists.data?.[tab];
@@ -128,6 +134,7 @@ export function ApplicationAssistant({ applicationId }: { applicationId: string 
               >
                 {current ? <ArrowPathIcon className="-ml-1 mr-2 h-4 w-4" /> : <SparklesIcon className="-ml-1 mr-2 h-4 w-4" />}
                 {current ? 'Regenerate' : meta.action}
+                <CostTag action={ACTION[tab]} />
               </button>
               <p className="text-xs text-gray-500">AI drafts can be wrong. Check every claim before you send anything.</p>
             </div>

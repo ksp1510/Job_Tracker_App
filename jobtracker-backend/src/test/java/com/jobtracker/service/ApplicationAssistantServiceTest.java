@@ -1,5 +1,6 @@
 package com.jobtracker.service;
 
+import com.jobtracker.service.credits.CreditService;
 import com.jobtracker.dto.ApplicationAssistView;
 import com.jobtracker.exception.AiLimitExceededException;
 import com.jobtracker.exception.AiUnavailableException;
@@ -32,7 +33,7 @@ class ApplicationAssistantServiceTest {
     private final CandidateProfileService profiles = mock(CandidateProfileService.class);
     private final ApplicationService applications = mock(ApplicationService.class);
     private final ApplicationAssistRepository repo = mock(ApplicationAssistRepository.class);
-    private final ApplicationAssistantService service = new ApplicationAssistantService(openAI, profiles, applications, repo, 3);
+    private final ApplicationAssistantService service = new ApplicationAssistantService(openAI, profiles, applications, repo, 3, CreditService.disabled());
 
     private final CandidateProfile profile = new CandidateProfile();
     private final Application app = new Application("Acme", "Backend Engineer", "Remote",

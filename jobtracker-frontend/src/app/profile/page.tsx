@@ -9,6 +9,7 @@ import toast from 'react-hot-toast';
 import { ArrowUpTrayIcon, SparklesIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
 import { useAuth } from '@/context/AuthContext';
 import { apiClient } from '@/lib/api';
+import { CostTag, showAiError, useRefreshCredits } from '@/lib/credits';
 import { CandidateProfile, CandidateProfileUpdate } from '@/lib/types';
 
 type Step = 'upload' | 'parse' | 'profile';
@@ -70,6 +71,7 @@ function ResumeUpload({ hasProfile, onBuilt }: { hasProfile: boolean; onBuilt: (
   const inputRef = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<Step | null>(null);
 
+  const refreshCredits = useRefreshCredits();
   const build = useMutation({
     mutationFn: (file: File) => apiClient.buildProfileFromResume(file, setStep),
     onSuccess: (p) => {
@@ -79,8 +81,9 @@ function ResumeUpload({ hasProfile, onBuilt }: { hasProfile: boolean; onBuilt: (
     },
     onError: (error: any) => {
       setStep(null);
-      toast.error(errorMessage(error));
+      showAiError(error);
     },
+    onSettled: refreshCredits,
   });
 
   const onFile = (file?: File) => {
@@ -139,6 +142,7 @@ function ResumeUpload({ hasProfile, onBuilt }: { hasProfile: boolean; onBuilt: (
           >
             <ArrowUpTrayIcon className="-ml-1 mr-2 h-5 w-5" />
             Upload resume (PDF)
+            <CostTag action="RESUME_PROFILE" />
           </button>
         </>
       )}

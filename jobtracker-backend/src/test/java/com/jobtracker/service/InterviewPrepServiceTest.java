@@ -1,5 +1,6 @@
 package com.jobtracker.service;
 
+import com.jobtracker.service.credits.CreditService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jobtracker.dto.InterviewPrepState;
 import com.jobtracker.exception.AiLimitExceededException;
@@ -47,9 +48,9 @@ class InterviewPrepServiceTest {
     private final InterviewPrepRepository preps = mock(InterviewPrepRepository.class);
     private final InterviewAnswerRepository answers = mock(InterviewAnswerRepository.class);
     private final ApplicationAssistantService assistant =
-            new ApplicationAssistantService(openAI, profiles, applications, mock(ApplicationAssistRepository.class), 20);
+            new ApplicationAssistantService(openAI, profiles, applications, mock(ApplicationAssistRepository.class), 20, CreditService.disabled());
     private final InterviewPrepService service =
-            new InterviewPrepService(openAI, profiles, applications, assistant, preps, answers, 3);
+            new InterviewPrepService(openAI, profiles, applications, assistant, preps, answers, 3, CreditService.disabled());
 
     private final CandidateProfile profile = new CandidateProfile();
     private final Application app = new Application("Acme", "Backend Engineer", "Remote",

@@ -10,6 +10,7 @@ import {
   BellIcon,
   BookmarkIcon,
   ChatBubbleLeftRightIcon,
+  CreditCardIcon,
   Cog6ToothIcon,
   DocumentDuplicateIcon,
   HomeIcon,
@@ -22,6 +23,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { apiClient } from '@/lib/api';
 import { classNames } from '@/lib/utils';
+import { creditsText, useCredits } from '@/lib/credits';
 
 type NavItem = { name: string; href: string; icon: typeof HomeIcon; badge?: 'reminders' };
 
@@ -46,6 +48,7 @@ const SECTIONS: { title?: string; items: NavItem[] }[] = [
     title: 'You',
     items: [
       { name: 'Profile', href: '/profile', icon: IdentificationIcon },
+      { name: 'Plans & credits', href: '/billing', icon: CreditCardIcon },
       { name: 'Settings', href: '/settings', icon: Cog6ToothIcon },
       { name: 'Feedback', href: '/feedback', icon: ChatBubbleLeftRightIcon },
     ],
@@ -123,6 +126,51 @@ function Navigation({ reminders, onNavigate }: { reminders: number; onNavigate?:
         </div>
       ))}
     </nav>
+  );
+}
+
+/** Credits left, linking to the plans page. Hidden when credits are turned off. */
+function CreditsMeter({ onNavigate }: { onNavigate?: () => void }) {
+  const { data } = useCredits();
+  if (!data?.enabled) return null;
+  if (data.unlimited) {
+    return (
+      <Link
+        href="/billing"
+        onClick={onNavigate}
+        className="mx-3 mb-3 flex items-center justify-between rounded-lg border border-gray-200 px-3 py-2.5 hover:border-indigo-200 hover:bg-indigo-50/40"
+      >
+        <span className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
+          <SparklesIcon className="h-3.5 w-3.5 text-indigo-500" /> AI credits
+        </span>
+        <span className="text-sm font-semibold text-indigo-700">Unlimited</span>
+      </Link>
+    );
+  }
+  const monthlyShare = data.monthlyAllowance > 0 ? Math.min(1, data.monthlyCredits / data.monthlyAllowance) : 0;
+  const low = data.total <= 5;
+  return (
+    <Link
+      href="/billing"
+      onClick={onNavigate}
+      className="mx-3 mb-3 block rounded-lg border border-gray-200 px-3 py-2.5 hover:border-indigo-200 hover:bg-indigo-50/40"
+    >
+      <div className="flex items-baseline justify-between">
+        <span className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
+          <SparklesIcon className="h-3.5 w-3.5 text-indigo-500" /> AI credits
+        </span>
+        <span className={classNames(low ? 'text-rose-600' : 'text-gray-900', 'text-sm font-semibold')}>
+          {data.total}
+        </span>
+      </div>
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-100" aria-hidden="true">
+        <div className="h-full rounded-full bg-indigo-500" style={{ width: `${monthlyShare * 100}%` }} />
+      </div>
+      <p className="mt-1.5 text-[11px] text-gray-500">
+        {data.monthlyCredits} of {data.monthlyAllowance} monthly
+        {data.bonusCredits > 0 && <> · {creditsText(data.bonusCredits)} extra</>}
+      </p>
+    </Link>
   );
 }
 
@@ -204,6 +252,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Logo />
         </div>
         <Navigation reminders={dueReminders} />
+        <CreditsMeter />
         <Account />
       </aside>
 
@@ -238,6 +287,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </button>
             </div>
             <Navigation reminders={dueReminders} onNavigate={() => setMenuOpen(false)} />
+            <CreditsMeter onNavigate={() => setMenuOpen(false)} />
             <Account onNavigate={() => setMenuOpen(false)} />
           </div>
         </div>

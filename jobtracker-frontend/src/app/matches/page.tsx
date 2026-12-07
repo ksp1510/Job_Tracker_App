@@ -15,6 +15,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { useAuth } from '@/context/AuthContext';
 import { apiClient } from '@/lib/api';
+import { CostTag, showAiError, useRefreshCredits } from '@/lib/credits';
 import { JobMatch, MatchExplanation } from '@/lib/types';
 
 const pct = (x: number | null | undefined) => (x == null ? '—' : `${Math.round(x * 100)}%`);
@@ -113,10 +114,12 @@ export default function MatchesPage() {
 function MatchCard({ match }: { match: JobMatch }) {
   const [explanation, setExplanation] = useState<MatchExplanation | null>(null);
 
+  const refreshCredits = useRefreshCredits();
   const explain = useMutation({
     mutationFn: () => apiClient.explainMatch(match.jobId),
     onSuccess: setExplanation,
-    onError: (error: any) => toast.error(errorMessage(error)),
+    onError: showAiError,
+    onSettled: refreshCredits,
   });
 
   const save = useMutation({
@@ -183,7 +186,7 @@ function MatchCard({ match }: { match: JobMatch }) {
             className="inline-flex items-center px-3 py-1.5 rounded-md text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 disabled:opacity-50"
           >
             <SparklesIcon className="h-4 w-4 mr-1" />
-            {explain.isPending ? 'Thinking…' : 'Why this match?'}
+            {explain.isPending ? 'Thinking…' : <>Why this match?<CostTag action="MATCH_EXPLANATION" /></>}
           </button>
         )}
         <button
