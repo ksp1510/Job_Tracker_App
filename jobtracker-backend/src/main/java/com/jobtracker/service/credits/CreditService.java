@@ -147,6 +147,21 @@ public class CreditService {
         return updated;
     }
 
+    /**
+     * Adds purchased credits to the never-expiring balance. Call once per paid order: the caller
+     * guarantees that (see RazorpayService.verify).
+     */
+    public CreditAccount grantPurchase(String userId, int credits, String orderId) {
+        account(userId);                                   // make sure the account exists
+        CreditAccount a = mongo.findAndModify(Query.query(Criteria.where("_id").is(userId)),
+                new Update().inc("bonusCredits", credits),
+                FindAndModifyOptions.options().returnNew(true), CreditAccount.class);
+        CreditTransaction t = record(userId, CreditTransaction.Type.PURCHASE, null, credits, 0, credits, null, clock.instant());
+        mongo.updateFirst(Query.query(Criteria.where("_id").is(t.getId())), new Update().set("orderId", orderId),
+                CreditTransaction.class);
+        return a;
+    }
+
     /** Whether the account is on the unlimited list (credits.unlimited), by user ID or email. */
     public boolean isUnlimited(String userId) {
         List<String> list = settings.getUnlimited() == null ? List.of()

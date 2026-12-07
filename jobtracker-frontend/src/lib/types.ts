@@ -348,7 +348,7 @@ export interface CreditCost {
 
 export interface CreditTransaction {
   id: string;
-  type: 'TRIAL' | 'MONTHLY' | 'CHARGE' | 'REFUND';
+  type: 'TRIAL' | 'MONTHLY' | 'CHARGE' | 'REFUND' | 'PURCHASE';
   action?: AiActionName;
   credits: number;
   createdAt: string;
@@ -366,4 +366,34 @@ export interface CreditSummary {
   periodEnd: string;
   costs: CreditCost[];
   recent: CreditTransaction[];
+}
+
+// ===== Payments (Razorpay) =====
+export interface CreditPack {
+  id: string;
+  credits: number;
+  /** In the currency's smallest unit (paise). */
+  price: number;
+  currency: string;
+}
+
+export interface CheckoutOrder {
+  keyId: string;
+  orderId: string;
+  amount: number;
+  currency: string;
+  packId: string;
+  credits: number;
+}
+
+export interface RazorpaySuccess {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+}
+
+export interface PaymentResult {
+  status: 'PAID';
+  creditsAdded: number;
+  total: number;
 }

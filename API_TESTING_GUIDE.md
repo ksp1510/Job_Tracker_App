@@ -1134,3 +1134,17 @@ db.credit_transactions.aggregate([
 Settings: `CREDITS_ENABLED` (false makes AI free and charges nothing), `CREDITS_TRIAL`, `CREDITS_FREE_MONTHLY`, `CREDITS_PRO_MONTHLY`.
 
 **Unlimited accounts** (e.g. the owner's): list them in `CREDITS_UNLIMITED`, comma-separated, as emails or user IDs. They're never charged and see "Unlimited" instead of a balance. Their AI use is still recorded (as 0-credit charges, with tokens), and the daily limits still apply. Prices can be overridden in `application.yml` under `credits.costs` (e.g. `cover-letter: 4`).
+
+### Buying credits (Razorpay)
+
+One-time credit packs, paid with Razorpay Standard Checkout. Bought credits are added to the never-expiring balance. Packs are hidden until both keys are set: `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` (test keys start `rzp_test_`). The secret stays on the server; the key ID is sent to the browser with each order.
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /billing/packs` | Packs for sale: `[{id, credits, price, currency}]`, price in paise. Empty when Razorpay isn't set up. |
+| `POST /billing/razorpay/orders` `{packId}` | Creates a Razorpay order at the pack's configured price (the browser never sends an amount). Returns `{keyId, orderId, amount, currency, packId, credits}`. 400 for an unknown pack; 502 if Razorpay fails or rejects our keys. |
+| `POST /billing/razorpay/verify` `{razorpay_order_id, razorpay_payment_id, razorpay_signature}` | Checks HMAC-SHA256(`order_id + "\|" + payment_id`, key secret). On a match, marks the order paid and adds the credits, once only: repeating it adds nothing. 400 for missing fields or a wrong signature (nothing changes); 404 for an order that isn't yours. |
+
+Orders are stored in `payment_orders` (`CREATED` → `PAID`, with the payment ID); each purchase also appears in `credit_transactions` as `PURCHASE`. Packs and prices are in `application.yml` under `credits.packs`.
+
+Test mode: in Razorpay's checkout, pay by UPI with `success@razorpay` (or `failure@razorpay` to see a failure), or use a test card from Razorpay's docs. No real money moves.

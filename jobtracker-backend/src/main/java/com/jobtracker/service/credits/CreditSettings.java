@@ -30,6 +30,17 @@ public class CreditSettings {
     /** Price overrides by action key, e.g. cover-letter: 3. */
     private Map<String, Integer> costs = new HashMap<>();
 
+    /** Credit packs for sale (one-time purchases). Prices are in the currency's smallest unit (paise). */
+    private List<Pack> packs = new ArrayList<>();
+
+    @Data
+    public static class Pack {
+        private String id;
+        private int credits;
+        private long price;
+        private String currency = "INR";
+    }
+
     public int cost(AiAction action) {
         Integer c = costs.get(action.key());
         return c == null || c < 0 ? action.defaultCost() : c;

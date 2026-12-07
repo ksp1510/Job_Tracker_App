@@ -26,6 +26,10 @@ import {
   InterviewAnswer,
   InterviewPrepState,
   CreditSummary,
+  CreditPack,
+  CheckoutOrder,
+  RazorpaySuccess,
+  PaymentResult,
 } from './types';
 
 class ApiClient {
@@ -388,6 +392,22 @@ class ApiClient {
   // ===== AI credits =====
   async getCredits(): Promise<CreditSummary> {
     const response = await this.client.get('/credits');
+    return response.data;
+  }
+
+  // ===== Payments =====
+  async getCreditPacks(): Promise<CreditPack[]> {
+    const response = await this.client.get('/billing/packs');
+    return response.data;
+  }
+
+  async createRazorpayOrder(packId: string): Promise<CheckoutOrder> {
+    const response = await this.client.post('/billing/razorpay/orders', { packId });
+    return response.data;
+  }
+
+  async verifyRazorpayPayment(payment: RazorpaySuccess): Promise<PaymentResult> {
+    const response = await this.client.post('/billing/razorpay/verify', payment);
     return response.data;
   }
 

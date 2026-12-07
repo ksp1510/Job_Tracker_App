@@ -12,7 +12,7 @@ import java.time.Instant;
 @Document(collection = "credit_transactions")
 @CompoundIndex(name = "user_time", def = "{'userId': 1, 'createdAt': -1}")
 public class CreditTransaction {
-    public enum Type { TRIAL, MONTHLY, CHARGE, REFUND }
+    public enum Type { TRIAL, MONTHLY, CHARGE, REFUND, PURCHASE }
 
     @Id
     private String id;
@@ -27,6 +27,8 @@ public class CreditTransaction {
     private int fromBonus;
     /** For a refund, the charge it reverses. */
     private String chargeId;
+    /** For a purchase, our payment order. */
+    private String orderId;
     /** What the AI call actually used, recorded after a successful charge. */
     private String model;
     private Long promptTokens;
