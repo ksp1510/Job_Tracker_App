@@ -74,6 +74,15 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(InsufficientCreditsException.class)
+    public ResponseEntity<Map<String, Object>> handleNoCredits(InsufficientCreditsException ex) {
+        Map<String, Object> body = createErrorResponse(ex.getMessage(), HttpStatus.PAYMENT_REQUIRED);
+        body.put("code", "OUT_OF_CREDITS");
+        body.put("needed", ex.getNeeded());
+        body.put("available", ex.getAvailable());
+        return new ResponseEntity<>(body, HttpStatus.PAYMENT_REQUIRED);
+    }
+
     @ExceptionHandler(AiUnavailableException.class)
     public ResponseEntity<Map<String, Object>> handleAiUnavailable(AiUnavailableException ex) {
         logger.error("AI unavailable: {}", ex.getMessage(), ex.getCause());

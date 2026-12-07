@@ -1,5 +1,8 @@
 package com.jobtracker.service;
 
+import com.jobtracker.exception.InsufficientCreditsException;
+import com.jobtracker.service.credits.AiAction;
+import com.jobtracker.service.credits.CreditService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jobtracker.dto.resume.ResumeParseResponse;
 import com.jobtracker.dto.resume.ResumeParseResultV2;
@@ -31,6 +34,7 @@ public class ResumePipelineService {
     private final ResumeParsingService resumeParsingService;
 
     private final ResumeLLMExtractionService resumeLLMExtractionService;
+    private final CreditService credits;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Value("${aws.s3.bucket:job-tracker-app-v0.1}")
@@ -138,7 +142,8 @@ public class ResumePipelineService {
             record.setRawText(rawText);
 
             // v2 structured extraction
-            ResumeStructuredData data = resumeLLMExtractionService.extract(rawText);
+            ResumeStructuredData data = credits.spend(userId, AiAction.RESUME_PROFILE,
+                    () -> resumeLLMExtractionService.extract(rawText));
 
             if (data.getMetadata() == null) {
                 ResumeStructuredData.Metadata md = new ResumeStructuredData.Metadata();
@@ -170,6 +175,8 @@ public class ResumePipelineService {
                     null
             );
 
+        } catch (InsufficientCreditsException ex) {
+            throw ex;                                   // shown as "out of credits", not a failed parse
         } catch (Exception ex) {
             record.setStatus("FAILED");
             record.setErrorMessage(ex.getMessage());

@@ -1,5 +1,7 @@
 package com.jobtracker.service;
 
+import com.jobtracker.service.credits.AiAction;
+import com.jobtracker.service.credits.CreditService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jobtracker.exception.AiLimitExceededException;
@@ -57,17 +59,20 @@ public class FollowUpEmailService {
     private final FollowUpEmailRepository emails;
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final int dailyLimit;
+    private final CreditService credits;
 
     public FollowUpEmailService(OpenAIService openAI, CandidateProfileService profiles,
                                 ApplicationService applications, ApplicationAssistantService assistant,
                                 FollowUpEmailRepository emails,
-                                @Value("${ai.follow-up.daily-limit:20}") int dailyLimit) {
+                                @Value("${ai.follow-up.daily-limit:20}") int dailyLimit,
+                                CreditService credits) {
         this.openAI = openAI;
         this.profiles = profiles;
         this.applications = applications;
         this.assistant = assistant;
         this.emails = emails;
         this.dailyLimit = dailyLimit;
+        this.credits = credits;
     }
 
     /** Recent drafts for the application, newest first. */
@@ -90,6 +95,12 @@ public class FollowUpEmailService {
 
         String recipient = blankToNull(recipientName);
         String note = blankToNull(notes);
+        return credits.spend(userId, AiAction.FOLLOW_UP_EMAIL,
+                () -> write(userId, applicationId, purpose, profile, app, recipient, note));
+    }
+
+    private FollowUpEmail write(String userId, String applicationId, FollowUpEmail.Purpose purpose,
+                                CandidateProfile profile, Application app, String recipient, String note) {
         JsonNode json;
         try {
             json = objectMapper.readTree(openAI.chatJson(PROMPT, message(profile, app, purpose, recipient, note)));

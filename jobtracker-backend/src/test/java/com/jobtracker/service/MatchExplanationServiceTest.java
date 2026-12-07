@@ -1,5 +1,6 @@
 package com.jobtracker.service;
 
+import com.jobtracker.service.credits.CreditService;
 import com.jobtracker.exception.AiLimitExceededException;
 import com.jobtracker.exception.AiUnavailableException;
 import com.jobtracker.model.CandidateProfile;
@@ -28,7 +29,7 @@ class MatchExplanationServiceTest {
     private final CandidateProfileService profiles = mock(CandidateProfileService.class);
     private final JobListingRepository jobs = mock(JobListingRepository.class);
     private final MatchExplanationRepository repo = mock(MatchExplanationRepository.class);
-    private final MatchExplanationService service = new MatchExplanationService(openAI, profiles, jobs, repo, 2);
+    private final MatchExplanationService service = new MatchExplanationService(openAI, profiles, jobs, repo, 2, CreditService.disabled());
     private final CandidateProfile profile = new CandidateProfile();
 
     MatchExplanationServiceTest() {

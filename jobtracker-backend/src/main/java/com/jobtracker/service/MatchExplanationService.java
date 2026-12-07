@@ -1,5 +1,7 @@
 package com.jobtracker.service;
 
+import com.jobtracker.service.credits.AiAction;
+import com.jobtracker.service.credits.CreditService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jobtracker.exception.AiLimitExceededException;
@@ -44,15 +46,18 @@ public class MatchExplanationService {
     private final MatchExplanationRepository explanations;
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final int dailyLimit;
+    private final CreditService credits;
 
     public MatchExplanationService(OpenAIService openAI, CandidateProfileService profiles,
                                    JobListingRepository jobs, MatchExplanationRepository explanations,
-                                   @Value("${ai.explanations.daily-limit:30}") int dailyLimit) {
+                                   @Value("${ai.explanations.daily-limit:30}") int dailyLimit,
+                                   CreditService credits) {
         this.openAI = openAI;
         this.profiles = profiles;
         this.jobs = jobs;
         this.explanations = explanations;
         this.dailyLimit = dailyLimit;
+        this.credits = credits;
     }
 
     public MatchExplanation explain(String userId, String jobId) {
@@ -70,6 +75,10 @@ public class MatchExplanationService {
                     "You've used today's " + dailyLimit + " match explanations. Try again tomorrow.");
         }
 
+        return credits.spend(userId, AiAction.MATCH_EXPLANATION, () -> generate(userId, jobId, profile, job, version));
+    }
+
+    private MatchExplanation generate(String userId, String jobId, CandidateProfile profile, JobListing job, String version) {
         JsonNode json;
         try {
             json = objectMapper.readTree(openAI.chatJson(SYSTEM_PROMPT, userMessage(profile, job)));

@@ -1,5 +1,6 @@
 package com.jobtracker.service;
 
+import com.jobtracker.service.credits.CreditService;
 import com.jobtracker.exception.AiLimitExceededException;
 import com.jobtracker.exception.AiUnavailableException;
 import com.jobtracker.exception.ResourceNotFoundException;
@@ -33,9 +34,9 @@ class FollowUpEmailServiceTest {
     private final ApplicationService applications = mock(ApplicationService.class);
     private final FollowUpEmailRepository emails = mock(FollowUpEmailRepository.class);
     private final ApplicationAssistantService assistant =
-            new ApplicationAssistantService(openAI, profiles, applications, mock(ApplicationAssistRepository.class), 20);
+            new ApplicationAssistantService(openAI, profiles, applications, mock(ApplicationAssistRepository.class), 20, CreditService.disabled());
     private final FollowUpEmailService service =
-            new FollowUpEmailService(openAI, profiles, applications, assistant, emails, 3);
+            new FollowUpEmailService(openAI, profiles, applications, assistant, emails, 3, CreditService.disabled());
 
     private final CandidateProfile profile = new CandidateProfile();
     private final Application app = new Application("Acme", "Backend Engineer", "Remote",

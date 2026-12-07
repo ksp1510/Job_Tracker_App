@@ -1,5 +1,7 @@
 package com.jobtracker.service;
 
+import com.jobtracker.service.credits.AiAction;
+import com.jobtracker.service.credits.CreditService;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -82,15 +84,18 @@ public class ApplicationAssistantService {
     private final ObjectMapper objectMapper = new ObjectMapper()
             .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
     private final int dailyLimit;
+    private final CreditService credits;
 
     public ApplicationAssistantService(OpenAIService openAI, CandidateProfileService profiles,
                                        ApplicationService applications, ApplicationAssistRepository repository,
-                                       @Value("${ai.assistant.daily-limit:20}") int dailyLimit) {
+                                       @Value("${ai.assistant.daily-limit:20}") int dailyLimit,
+                                       CreditService credits) {
         this.openAI = openAI;
         this.profiles = profiles;
         this.applications = applications;
         this.repository = repository;
         this.dailyLimit = dailyLimit;
+        this.credits = credits;
     }
 
     /** The newest result of each kind for this application, with whether it's out of date. */
@@ -127,6 +132,16 @@ public class ApplicationAssistantService {
                     "You've used today's " + dailyLimit + " AI drafts. Try again tomorrow.");
         }
 
+        AiAction action = switch (kind) {
+            case FIT -> AiAction.FIT_ANALYSIS;
+            case BULLETS -> AiAction.RESUME_BULLETS;
+            case COVER_LETTER -> AiAction.COVER_LETTER;
+        };
+        return credits.spend(userId, action, () -> create(userId, applicationId, kind, note, profile, app));
+    }
+
+    private ApplicationAssistView create(String userId, String applicationId, Kind kind, String note,
+                                         CandidateProfile profile, Application app) {
         String prompt = switch (kind) {
             case FIT -> FIT_PROMPT;
             case BULLETS -> BULLETS_PROMPT;

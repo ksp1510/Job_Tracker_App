@@ -1097,3 +1097,38 @@ Body: `{"purpose": "FOLLOW_UP", "recipientName": "Priya", "notes": "we talked ab
 At most `AI_FOLLOW_UP_DAILY_LIMIT` (default 20) drafts per user per 24 hours (429 after that). Deleting an application deletes its drafts.
 
 Follow-up reminder emails link to `{FRONTEND_URL}/applications/{id}?email=FOLLOW_UP#follow-up`, which opens the panel with the follow-up type chosen. `FRONTEND_URL` defaults to `http://localhost:3000`; set it to the website's address in production.
+
+## AI credits
+
+Every AI action costs credits, charged when the AI actually runs. Reusing a saved result is free, and a request that fails is refunded.
+
+- **New accounts:** 50 welcome credits that never expire, plus the Free plan's 10 monthly credits.
+- **Monthly credits:** refill every month from the day the account started. Unused ones don't carry over, and they're spent before the welcome credits.
+- **Existing users:** get the same starting credits the first time they use an AI feature or open Plans & credits.
+
+| Action | Credits | Endpoint |
+| --- | --- | --- |
+| Build profile from resume | 5 | `POST /resumes/parse/v2/{fileId}` |
+| Cover letter | 3 | `POST /applications/{id}/assistant/COVER_LETTER` |
+| Interview questions | 3 | `POST /applications/{id}/interview/questions` |
+| Fit analysis | 2 | `POST /applications/{id}/assistant/FIT` |
+| Resume bullets | 2 | `POST /applications/{id}/assistant/BULLETS` |
+| Interview answer feedback | 1 | `POST /applications/{id}/interview/answers` |
+| Follow-up email | 1 | `POST /applications/{id}/emails` |
+| Match explanation | 1 | `POST /matches/jobs/{jobId}/explanation` |
+
+`GET /credits` returns the plan, balance (`monthlyCredits`, `bonusCredits`, `total`), when monthly credits reset (`periodEnd`), the price of each action, and the last 30 changes.
+
+When there aren't enough credits, AI endpoints answer **402** with `"code": "OUT_OF_CREDITS"`, `needed` and `available`. The daily limits per feature (`AI_*_DAILY_LIMIT`) still apply on top, as a guard against runaway use.
+
+Each charge records the model and the tokens the AI call used (`credit_transactions`: `promptTokens`, `completionTokens`). This is to set prices from real costs, for example average tokens per action:
+
+```js
+db.credit_transactions.aggregate([
+  { $match: { type: "CHARGE", promptTokens: { $gt: 0 } } },
+  { $group: { _id: "$action", runs: { $sum: 1 },
+              prompt: { $avg: "$promptTokens" }, completion: { $avg: "$completionTokens" } } }
+])
+```
+
+Settings: `CREDITS_ENABLED` (false makes AI free and charges nothing), `CREDITS_TRIAL`, `CREDITS_FREE_MONTHLY`, `CREDITS_PRO_MONTHLY`. Prices can be overridden in `application.yml` under `credits.costs` (e.g. `cover-letter: 4`).

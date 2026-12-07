@@ -1,5 +1,6 @@
 package com.jobtracker.service;
 
+import com.jobtracker.service.credits.AiUsageMeter;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -107,7 +108,7 @@ public class OpenAIService {
                 .bodyToMono(String.class)
                 .block();
 
-            return extractAssistantMessage(response);
+            return extractAssistantMessage(metered(response));
         } catch (WebClientResponseException e) {
             throw new RuntimeException("OpenAI error " + e.getRawStatusCode() + ": " + e.getResponseBodyAsString(), e);
         }
@@ -209,7 +210,7 @@ public class OpenAIService {
         ArrayNode messages = body.putArray("messages");
         messages.addObject().put("role", "system").put("content", systemPrompt);
         messages.addObject().put("role", "user").put("content", userContent);
-        return extractAssistantMessage(post("/v1/chat/completions", body, Duration.ofSeconds(90)));
+        return extractAssistantMessage(metered(post("/v1/chat/completions", body, Duration.ofSeconds(90))));
     }
 
     private void requireKey() {
@@ -238,6 +239,16 @@ public class OpenAIService {
         } catch (WebClientResponseException e) {
             throw new RuntimeException("OpenAI error " + e.getStatusCode().value() + ": " + e.getResponseBodyAsString(), e);
         }
+    }
+
+    /** Records the call's token usage for the AI action running on this thread, if any. */
+    private String metered(String response) {
+        try {
+            AiUsageMeter.record(objectMapper.readTree(response));
+        } catch (Exception ignored) {
+            // usage is only for measuring; the caller reports a bad response
+        }
+        return response;
     }
 
     private JsonNode readTree(String json) {

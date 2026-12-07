@@ -333,3 +333,35 @@ export interface FollowUpEmail {
     body: string;
     createdAt: string;
 }
+
+// ===== AI credits =====
+export type AiActionName =
+  | 'RESUME_PROFILE' | 'COVER_LETTER' | 'INTERVIEW_QUESTIONS' | 'FIT_ANALYSIS'
+  | 'RESUME_BULLETS' | 'ANSWER_FEEDBACK' | 'FOLLOW_UP_EMAIL' | 'MATCH_EXPLANATION';
+
+export interface CreditCost {
+  action: AiActionName;
+  key: string;
+  label: string;
+  credits: number;
+}
+
+export interface CreditTransaction {
+  id: string;
+  type: 'TRIAL' | 'MONTHLY' | 'CHARGE' | 'REFUND';
+  action?: AiActionName;
+  credits: number;
+  createdAt: string;
+}
+
+export interface CreditSummary {
+  enabled: boolean;
+  plan: 'FREE' | 'PRO';
+  total: number;
+  monthlyCredits: number;
+  monthlyAllowance: number;
+  bonusCredits: number;
+  periodEnd: string;
+  costs: CreditCost[];
+  recent: CreditTransaction[];
+}

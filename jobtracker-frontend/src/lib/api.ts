@@ -25,6 +25,7 @@ import {
   ApplicationAssistView,
   InterviewAnswer,
   InterviewPrepState,
+  CreditSummary,
 } from './types';
 
 class ApiClient {
@@ -381,6 +382,12 @@ class ApiClient {
   /** The first call after new jobs arrive can take a while: their meaning is computed once, then cached. */
   async getMatches(limit = 20): Promise<JobMatch[]> {
     const response = await this.client.get('/matches/jobs', { params: { limit }, timeout: 180000 });
+    return response.data;
+  }
+
+  // ===== AI credits =====
+  async getCredits(): Promise<CreditSummary> {
+    const response = await this.client.get('/credits');
     return response.data;
   }
 
