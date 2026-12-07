@@ -2,6 +2,7 @@ package com.jobtracker.controller;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.jobtracker.service.billing.RazorpayService;
+import com.jobtracker.service.credits.CreditService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -19,6 +20,15 @@ import java.util.List;
 public class BillingController {
 
     private final RazorpayService razorpay;
+    private final CreditService credits;
+
+    /** Public (no sign-in): the free plan, AI action costs and the packs for sale. */
+    public record PublicPricing(CreditService.Pricing credits, List<RazorpayService.PackView> packs) {}
+
+    @GetMapping("/pricing")
+    public ResponseEntity<PublicPricing> pricing() {
+        return ResponseEntity.ok(new PublicPricing(credits.pricing(), razorpay.packs()));
+    }
 
     public record OrderRequest(String packId) {}
 

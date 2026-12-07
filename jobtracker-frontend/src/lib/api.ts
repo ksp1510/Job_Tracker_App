@@ -30,6 +30,7 @@ import {
   CheckoutOrder,
   RazorpaySuccess,
   PaymentResult,
+  PublicPricing,
 } from './types';
 
 class ApiClient {
@@ -396,6 +397,12 @@ class ApiClient {
   }
 
   // ===== Payments =====
+  /** Public: no sign-in needed. */
+  async getPricing(): Promise<PublicPricing> {
+    const response = await this.client.get('/billing/pricing');
+    return response.data;
+  }
+
   async getCreditPacks(): Promise<CreditPack[]> {
     const response = await this.client.get('/billing/packs');
     return response.data;

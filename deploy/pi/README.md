@@ -86,6 +86,16 @@ curl -s https://api.careertrackr.dev/actuator/health    # {"status":"UP"}
 
 Then point the frontend's `NEXT_PUBLIC_API_URL` at `https://api.careertrackr.dev`. Also put the site's address in `CORS_ALLOWED_ORIGINS` and `FRONTEND_URL` (used for links in reminder emails) in `.env`, and run `docker compose up -d` again.
 
+The policy pages (Terms, Privacy, Refunds, Contact) show who runs the site. Set these on the frontend (Vercel → Settings → Environment Variables), then redeploy:
+
+| Variable | Example | Shown as |
+| --- | --- | --- |
+| `NEXT_PUBLIC_LEGAL_NAME` | your full name, as on your Razorpay KYC | the operator and grievance officer |
+| `NEXT_PUBLIC_LEGAL_PLACE` | `Ahmedabad, Gujarat` | jurisdiction in the Terms, and on Contact |
+| `NEXT_PUBLIC_SUPPORT_EMAIL` | `support@careertrackr.dev` (the default) | the contact address everywhere |
+
+Without them the pages say "the operator of CareerTrackr" and "the courts of India".
+
 ## Everyday operations
 
 | Task | Command (in `deploy/pi`) |

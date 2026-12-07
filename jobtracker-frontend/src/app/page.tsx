@@ -3,6 +3,7 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
+import { FOOTER_LINKS } from '@/components/legal/PublicPage';
 import { useRouter } from 'next/navigation';
 import {
   ArrowRightIcon,
@@ -234,6 +235,7 @@ export default function HomePage() {
             <a href="#how" className="hover:text-gray-900">How it works</a>
             <a href="#features" className="hover:text-gray-900">Features</a>
             <a href="#tracking" className="hover:text-gray-900">Tracking</a>
+            <Link href="/pricing" className="hover:text-gray-900">Pricing</Link>
           </nav>
           <div className="flex items-center gap-2">
             <Link href="/auth/login" className="rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:text-gray-900">
@@ -476,10 +478,11 @@ export default function HomePage() {
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-sm text-gray-500 sm:flex-row sm:px-6 lg:px-8">
           <Logo />
           <p>© {new Date().getFullYear()} CareerTrackr</p>
-          <div className="flex gap-6">
-            <Link href="/auth/login" className="hover:text-gray-900">Sign in</Link>
-            <Link href="/auth/register" className="hover:text-gray-900">Create account</Link>
-          </div>
+          <nav className="flex flex-wrap justify-center gap-x-6 gap-y-2">
+            {FOOTER_LINKS.map((l) => (
+              <Link key={l.href} href={l.href} className="hover:text-gray-900">{l.label}</Link>
+            ))}
+          </nav>
         </div>
       </footer>
     </div>

@@ -9,7 +9,8 @@ import { CheckIcon, SparklesIcon } from '@heroicons/react/24/outline';
 import { useAuth } from '@/context/AuthContext';
 import { apiClient } from '@/lib/api';
 import { creditsText, useCredits, useRefreshCredits } from '@/lib/credits';
-import { loadRazorpay, openCheckout } from '@/lib/razorpay';
+import { formatPrice, loadRazorpay, openCheckout } from '@/lib/razorpay';
+import Link from 'next/link';
 import { CreditPack, CreditSummary, CreditTransaction } from '@/lib/types';
 import { classNames } from '@/lib/utils';
 
@@ -21,12 +22,7 @@ const TYPE_LABEL: Record<CreditTransaction['type'], string> = {
   PURCHASE: 'Bought credits',
 };
 
-const priceOf = (pack: CreditPack) =>
-  new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: pack.currency,
-    maximumFractionDigits: pack.price % 100 === 0 ? 0 : 2,
-  }).format(pack.price / 100);
+const priceOf = formatPrice;
 
 const dateOf = (iso: string) => format(new Date(iso), 'MMM d, yyyy');
 
@@ -305,7 +301,12 @@ function BuyCredits() {
           </div>
         ))}
       </div>
-      <p className="mt-3 text-xs text-gray-400">Payments by Razorpay: UPI, cards, net banking and wallets.</p>
+      <p className="mt-3 text-xs text-gray-500">
+        Payments by Razorpay: UPI, cards, net banking and wallets. By buying, you agree to the{' '}
+        <Link href="/legal/terms" className="text-indigo-600 hover:underline">Terms</Link> and the{' '}
+        <Link href="/legal/refunds" className="text-indigo-600 hover:underline">Refund Policy</Link> (unused packs can be
+        refunded within 7 days).
+      </p>
     </div>
   );
 }

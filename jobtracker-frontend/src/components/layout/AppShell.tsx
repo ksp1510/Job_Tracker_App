@@ -64,7 +64,8 @@ function activeHref(pathname: string): string | undefined {
 }
 
 /** Pages without the app's navigation: the landing page and sign-in pages. */
-const isPublicPath = (pathname: string) => pathname === '/' || pathname.startsWith('/auth');
+const isPublicPath = (pathname: string) =>
+  pathname === '/' || ['/auth', '/legal', '/contact', '/pricing'].some((p) => pathname === p || pathname.startsWith(p + '/'));
 
 function Logo() {
   return (

@@ -34,6 +34,9 @@ public class UserController {
     
     
     private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private com.jobtracker.service.AccountDeletionService accountDeletion;
     
 
     @GetMapping("/me")
@@ -149,10 +152,8 @@ public class UserController {
         User user = userRepository.findById(userId)
             .orElseThrow(() -> new UsernameNotFoundException("User not found"));
         
-        // Delete user and all associated data
-        // Note: You should also delete related applications, notifications, etc.
-        // Consider using @PreRemove or cascade delete in your entities
-        userRepository.delete(user);
+        // Everything the user has: content, files, AI results, credits and their sign-in.
+        accountDeletion.deleteEverything(user.getUserId());
         
         return ResponseEntity.ok(new MessageResponse("Account deleted successfully"));
     }

@@ -397,3 +397,8 @@ export interface PaymentResult {
   creditsAdded: number;
   total: number;
 }
+
+export interface PublicPricing {
+  credits: { enabled: boolean; welcomeCredits: number; freeMonthly: number; costs: CreditCost[] };
+  packs: CreditPack[];
+}
