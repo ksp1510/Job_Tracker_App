@@ -324,6 +324,23 @@ public class Auth0Service {
     }
 
     /**
+     * Delete a user's sign-in identity from Auth0 (needs the delete:users scope on the M2M app).
+     * An already-deleted user (404) counts as done.
+     */
+    public void deleteUser(String userId) {
+        String managementToken = getManagementApiToken();
+        String url = String.format("https://%s/api/v2/users/{id}", domain);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(managementToken);
+        try {
+            restTemplate.exchange(url, HttpMethod.DELETE, new HttpEntity<>(headers), String.class, userId);
+            log.info("Deleted Auth0 user: {}", userId);
+        } catch (org.springframework.web.client.HttpClientErrorException.NotFound e) {
+            log.info("Auth0 user already gone: {}", userId);
+        }
+    }
+
+    /**
      * Send password reset email via Auth0
      * @param email User's email address
      * @throws Auth0Exception if Auth0 API call fails
