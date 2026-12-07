@@ -41,6 +41,19 @@ public class CreditService {
 
     public record CostView(String action, String key, String label, int credits) {}
 
+    /** Public prices: what the free plan includes and what each AI action costs. */
+    public record Pricing(boolean enabled, int welcomeCredits, int freeMonthly, List<CostView> costs) {}
+
+    public Pricing pricing() {
+        return new Pricing(settings.isEnabled(), settings.getTrial(), settings.getFreeMonthly(), costViews());
+    }
+
+    private List<CostView> costViews() {
+        return Arrays.stream(AiAction.values())
+                .map(x -> new CostView(x.name(), x.key(), x.label(), cost(x)))
+                .toList();
+    }
+
     public record Summary(boolean enabled, boolean unlimited, Plan plan, int total, int monthlyCredits, int monthlyAllowance,
                           int bonusCredits, Instant periodEnd, List<CostView> costs,
                           List<CreditTransaction> recent) {}
@@ -104,9 +117,7 @@ public class CreditService {
 
     public Summary summary(String userId) {
         CreditAccount a = account(userId);
-        List<CostView> costs = Arrays.stream(AiAction.values())
-                .map(x -> new CostView(x.name(), x.key(), x.label(), cost(x)))
-                .toList();
+        List<CostView> costs = costViews();
         List<CreditTransaction> recent = mongo.find(Query.query(Criteria.where("userId").is(userId))
                 .with(Sort.by(Sort.Direction.DESC, "createdAt")).limit(30), CreditTransaction.class);
         return new Summary(settings.isEnabled(), isUnlimited(userId), a.getPlan(), a.getMonthlyCredits() + a.getBonusCredits(),

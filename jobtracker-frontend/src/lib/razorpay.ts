@@ -1,7 +1,15 @@
 // src/lib/razorpay.ts
 // Razorpay Standard Checkout: loads Razorpay's script once and opens its payment popup.
 
-import { CheckoutOrder, RazorpaySuccess } from '@/lib/types';
+import { CheckoutOrder, CreditPack, RazorpaySuccess } from '@/lib/types';
+
+/** "₹99", or "₹99.50" when there are paise. */
+export const formatPrice = (pack: Pick<CreditPack, 'price' | 'currency'>) =>
+  new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: pack.currency,
+    maximumFractionDigits: pack.price % 100 === 0 ? 0 : 2,
+  }).format(pack.price / 100);
 
 const SCRIPT = 'https://checkout.razorpay.com/v1/checkout.js';
 

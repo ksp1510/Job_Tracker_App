@@ -56,6 +56,7 @@ public class SecurityConfig {
                 .requestMatchers("/auth/**").permitAll()
                 .requestMatchers("/test/send-test-email").authenticated() // Sends real email: signed-in users only
                 .requestMatchers("/test/**").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/billing/pricing").permitAll() // Public prices
                 .requestMatchers("/feedback").permitAll() // Allow anonymous feedback submission
                 .requestMatchers("/login/**", "/oauth2/**").permitAll() // OAuth2 endpoints
                 // SECURITY FIX: Protect sensitive endpoints

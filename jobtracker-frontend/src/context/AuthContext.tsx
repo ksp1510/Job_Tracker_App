@@ -29,7 +29,9 @@ const isAuthRejection = (error: any): boolean => [401, 403].includes(error?.resp
 
 /** Pages anyone can open. Every other page needs a signed-in user. */
 const isPublicPath = (path: string | null): boolean =>
-  !path || path === '/' || path.startsWith('/auth') || path.startsWith('/feedback');
+  !path ||
+  path === '/' ||
+  ['/auth', '/feedback', '/legal', '/contact', '/pricing'].some((p) => path === p || path.startsWith(p + '/'));
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
