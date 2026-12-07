@@ -153,7 +153,7 @@ public class CreditService {
         for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
             CreditAccount a = account(userId);
             int available = a.getMonthlyCredits() + a.getBonusCredits();
-            if (available < cost) throw new InsufficientCreditsException(cost, available);
+            if (available < cost) throw new InsufficientCreditsException(cost, available, a.getPeriodEnd());
 
             int fromMonthly = Math.min(a.getMonthlyCredits(), cost);
             int fromBonus = cost - fromMonthly;
