@@ -1,11 +1,16 @@
 // src/app/billing/page.tsx
 'use client';
 
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import { CheckIcon, SparklesIcon } from '@heroicons/react/24/outline';
 import { useAuth } from '@/context/AuthContext';
-import { creditsText, useCredits } from '@/lib/credits';
-import { CreditSummary, CreditTransaction } from '@/lib/types';
+import { apiClient } from '@/lib/api';
+import { creditsText, useCredits, useRefreshCredits } from '@/lib/credits';
+import { loadRazorpay, openCheckout } from '@/lib/razorpay';
+import { CreditPack, CreditSummary, CreditTransaction } from '@/lib/types';
 import { classNames } from '@/lib/utils';
 
 const TYPE_LABEL: Record<CreditTransaction['type'], string> = {
@@ -13,7 +18,15 @@ const TYPE_LABEL: Record<CreditTransaction['type'], string> = {
   MONTHLY: 'Monthly credits',
   CHARGE: 'Used',
   REFUND: 'Refunded (the AI request failed)',
+  PURCHASE: 'Bought credits',
 };
+
+const priceOf = (pack: CreditPack) =>
+  new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: pack.currency,
+    maximumFractionDigits: pack.price % 100 === 0 ? 0 : 2,
+  }).format(pack.price / 100);
 
 const dateOf = (iso: string) => format(new Date(iso), 'MMM d, yyyy');
 
@@ -57,6 +70,7 @@ export default function BillingPage() {
       ) : (
         <>
           <Balance data={data} />
+          <BuyCredits />
           <Plans data={data} />
           <div className="mt-6 grid gap-6 lg:grid-cols-2">
             <Costs data={data} />
@@ -110,7 +124,7 @@ function Plans({ data }: { data: CreditSummary }) {
     {
       id: 'FREE',
       name: 'Free',
-      price: '$0',
+      price: '₹0',
       credits: data.plan === 'FREE' ? data.monthlyAllowance : null,
       points: ['Application tracking, job search and matches', 'Reminders by email', 'A few AI credits every month'],
     },
@@ -219,6 +233,79 @@ function History({ data }: { data: CreditSummary }) {
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+function BuyCredits() {
+  const { user } = useAuth();
+  const refreshCredits = useRefreshCredits();
+  const [buying, setBuying] = useState<string | null>(null);
+  const { data: packs } = useQuery({
+    queryKey: ['credit-packs'],
+    queryFn: () => apiClient.getCreditPacks(),
+    staleTime: 10 * 60 * 1000,
+  });
+  if (!packs || packs.length === 0) return null;      // payments not set up on this server
+
+  const errorOf = (e: any) => e?.response?.data?.message || e?.message || 'Something went wrong.';
+
+  const buy = async (pack: CreditPack) => {
+    setBuying(pack.id);
+    try {
+      if (!(await loadRazorpay())) {
+        toast.error("Couldn't load Razorpay. Check your connection and try again.");
+        return;
+      }
+      const order = await apiClient.createRazorpayOrder(pack.id);
+      const outcome = await openCheckout(order, {
+        description: `${pack.credits} AI credits`,
+        name: user ? `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() || undefined : undefined,
+        email: user?.email,
+      });
+      if (outcome.kind === 'cancelled') {
+        toast('Payment cancelled. You were not charged.');
+        return;
+      }
+      if (outcome.kind === 'failed') {
+        toast.error(`Payment failed: ${outcome.message}`);
+        return;
+      }
+      const result = await apiClient.verifyRazorpayPayment(outcome.payment);
+      toast.success(`${result.creditsAdded || pack.credits} credits added. You now have ${result.total}.`);
+    } catch (e) {
+      toast.error(errorOf(e));
+    } finally {
+      setBuying(null);
+      refreshCredits();
+    }
+  };
+
+  return (
+    <div className="mt-6 rounded-xl border border-gray-200 bg-white p-6">
+      <h2 className="text-base font-semibold text-gray-900">Buy credits</h2>
+      <p className="mt-1 text-sm text-gray-500">
+        One-time purchase. Bought credits never expire and are used after your monthly credits.
+      </p>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        {packs.map((pack) => (
+          <div key={pack.id} className="flex items-center justify-between gap-4 rounded-lg border border-gray-200 px-4 py-3">
+            <div>
+              <p className="text-sm font-semibold text-gray-900">{pack.credits} credits</p>
+              <p className="text-xs text-gray-500">{priceOf(pack)}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => buy(pack)}
+              disabled={buying !== null}
+              className="rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+            >
+              {buying === pack.id ? 'Opening…' : `Buy for ${priceOf(pack)}`}
+            </button>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 text-xs text-gray-400">Payments by Razorpay: UPI, cards, net banking and wallets.</p>
     </div>
   );
 }

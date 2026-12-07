@@ -79,6 +79,20 @@ credits:
   # Price of each AI action. Defaults: resume-profile 5, cover-letter 3, interview-questions 3,
   # fit-analysis 2, resume-bullets 2, answer-feedback 1, follow-up-email 1, match-explanation 1.
   costs: {}
+  # One-time credit packs (never expire). Prices in paise; placeholders until final pricing.
+  packs:
+    - id: pack-50
+      credits: 50
+      price: 9900          # ₹99
+      currency: INR
+    - id: pack-150
+      credits: 150
+      price: 24900         # ₹249
+      currency: INR
+
+razorpay:
+  key-id: ${RAZORPAY_KEY_ID:}                  # rzp_test_… or rzp_live_…; packs are hidden while unset
+  key-secret: ${RAZORPAY_KEY_SECRET:}          # server only; never sent to the browser
 
 ai:
   explanations:

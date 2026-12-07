@@ -83,6 +83,15 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(body, HttpStatus.PAYMENT_REQUIRED);
     }
 
+    @ExceptionHandler(PaymentProviderException.class)
+    public ResponseEntity<Map<String, Object>> handlePaymentProvider(PaymentProviderException ex) {
+        logger.error("Payment provider error: {}", ex.getMessage(), ex.getCause());
+        return new ResponseEntity<>(
+            createErrorResponse(ex.getMessage(), HttpStatus.BAD_GATEWAY),
+            HttpStatus.BAD_GATEWAY
+        );
+    }
+
     @ExceptionHandler(AiUnavailableException.class)
     public ResponseEntity<Map<String, Object>> handleAiUnavailable(AiUnavailableException ex) {
         logger.error("AI unavailable: {}", ex.getMessage(), ex.getCause());
